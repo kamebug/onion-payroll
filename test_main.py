@@ -2228,6 +2228,201 @@ class TestBackupSeguranca(unittest.TestCase):
         self.assertEqual(dados, antes)
 
 
+# ─────────────────────────────────────────────
+#  PIN / RECUPERAÇÃO — PBKDF2 (Fase 7, v2.63.0)
+#  Dados 100% FICTÍCIOS. O hash "antigo" é gerado pelo hash_pin atual.
+# ─────────────────────────────────────────────
+
+import hashlib
+from unittest import mock
+
+hash_pin = FUNCS["hash_pin"]
+hash_pin_pbkdf2 = FUNCS["hash_pin_pbkdf2"]
+_pbkdf2_puro = FUNCS["_pbkdf2_sha256_puro"]
+verificar_credencial = FUNCS["verificar_credencial"]
+pin_verificar = FUNCS["pin_verificar"]
+pin_definir = FUNCS["pin_definir"]
+pin_remover = FUNCS["pin_remover"]
+pin_migrar_se_preciso = FUNCS["pin_migrar_se_preciso"]
+recuperacao_verificar = FUNCS["recuperacao_verificar"]
+recuperacao_definir = FUNCS["recuperacao_definir"]
+recuperacao_migrar_se_preciso = FUNCS["recuperacao_migrar_se_preciso"]
+PIN_ITER = FUNCS["PIN_PBKDF2_ITERACOES"]
+
+
+def _settings_antigo():
+    """Aparelho da 2.62.0: PIN e código de recuperação em SHA-256 (sem pin_algo)."""
+    return {
+        **DEFAULTS_BACKUP,
+        "jikyuu": 1590, "group": "A",
+        "pin_enabled": True,
+        "pin_salt": "sal-fake-1", "pin_hash": hash_pin("4821", "sal-fake-1"),
+        "pin_recovery_method": "code",
+        "pin_recovery_salt": "sal-fake-2", "pin_recovery_hash": hash_pin("12345678", "sal-fake-2"),
+    }
+
+
+class TestPbkdf2Primitiva(unittest.TestCase):
+    def test_vetor_rfc7914_primeiros_32_bytes(self):
+        """PBKDF2-HMAC-SHA256, P="passwd", S="salt", c=1 (RFC 7914 §11)."""
+        esperado = "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc"
+        self.assertEqual(_pbkdf2_puro(b"passwd", b"salt", 1).hex(), esperado)
+        self.assertEqual(hash_pin_pbkdf2("passwd", "salt", 1), esperado)
+
+    def test_implementacao_pura_igual_a_hashlib(self):
+        for senha, sal, n in (("4821", "abc", 1), ("0000", "x" * 32, 2), ("12345678", "s", 5000)):
+            with self.subTest(n=n):
+                self.assertEqual(_pbkdf2_puro(senha.encode(), sal.encode(), n),
+                                 hashlib.pbkdf2_hmac("sha256", senha.encode(), sal.encode(), n))
+
+    def test_fallback_sem_pbkdf2_hmac_da_hashlib_da_o_mesmo_hash(self):
+        normal = hash_pin_pbkdf2("4821", "sal", 3000)
+        with mock.patch.object(hashlib, "pbkdf2_hmac", None):
+            self.assertEqual(hash_pin_pbkdf2("4821", "sal", 3000), normal)
+
+    def test_hash_depende_de_pin_salt_e_iteracoes(self):
+        base = hash_pin_pbkdf2("4821", "sal", 1000)
+        self.assertNotEqual(base, hash_pin_pbkdf2("4822", "sal", 1000))
+        self.assertNotEqual(base, hash_pin_pbkdf2("4821", "sal2", 1000))
+        self.assertNotEqual(base, hash_pin_pbkdf2("4821", "sal", 1001))
+        self.assertNotEqual(base, hash_pin("4821", "sal"))
+
+    def test_verificar_credencial_nunca_levanta_e_rejeita_entradas_ruins(self):
+        h = hash_pin_pbkdf2("4821", "sal", 1000)
+        ruins = [
+            ("4821", "sal", "", "pbkdf2", 1000),          # hash vazio
+            ("4821", None, h, "pbkdf2", 1000),            # salt ausente
+            ("4821", "sal", None, "pbkdf2", 1000),
+            ("4821", "sal", h, "pbkdf2", None),           # iterações ausentes
+            ("4821", "sal", h, "pbkdf2", 0),
+            ("4821", "sal", h, "pbkdf2", -5),
+            ("4821", "sal", h, "pbkdf2", "1000"),
+            ("4821", "sal", h, "pbkdf2", True),
+            ("4821", "sal", h, "pbkdf2", 10 ** 12),       # teto anti-travamento
+            ("4821", "sal", h, "argon2", 1000),           # algoritmo desconhecido
+        ]
+        for args in ruins:
+            with self.subTest(args=args):
+                self.assertFalse(verificar_credencial(*args))
+        self.assertTrue(verificar_credencial("4821", "sal", h, "pbkdf2", 1000))
+
+
+class TestPinMigracaoSilenciosa(unittest.TestCase):
+    def test_hash_antigo_ainda_verifica_e_errado_nao(self):
+        st = _settings_antigo()
+        self.assertTrue(pin_verificar(st, "4821"))
+        self.assertFalse(pin_verificar(st, "4822"))
+        self.assertFalse(pin_verificar(st, ""))
+
+    def test_pin_certo_migra_para_pbkdf2_mantendo_salt_e_resto(self):
+        st = _settings_antigo()
+        antes = copy.deepcopy(st)
+        self.assertTrue(pin_verificar(st, "4821"))
+        self.assertTrue(pin_migrar_se_preciso(st, "4821"))
+        self.assertEqual(st["pin_algo"], "pbkdf2")
+        self.assertEqual(st["pin_iter"], PIN_ITER)
+        self.assertEqual(st["pin_salt"], antes["pin_salt"])          # reaproveita o salt
+        self.assertNotEqual(st["pin_hash"], antes["pin_hash"])
+        self.assertEqual(st["pin_hash"], hash_pin_pbkdf2("4821", "sal-fake-1", PIN_ITER))
+        # nenhum OUTRO campo foi tocado (nem a recuperação)
+        mudaram = {k for k in set(st) | set(antes) if st.get(k) != antes.get(k)}
+        self.assertEqual(mudaram, {"pin_hash", "pin_algo", "pin_iter"})
+
+    def test_depois_de_migrar_o_pin_continua_valendo_no_formato_novo(self):
+        st = _settings_antigo()
+        pin_migrar_se_preciso(st, "4821")
+        self.assertTrue(pin_verificar(st, "4821"))
+        self.assertFalse(pin_verificar(st, "4822"))
+
+    def test_migrar_duas_vezes_nao_regrava(self):
+        st = _settings_antigo()
+        self.assertTrue(pin_migrar_se_preciso(st, "4821"))
+        antes = copy.deepcopy(st)
+        self.assertFalse(pin_migrar_se_preciso(st, "4821"))
+        self.assertEqual(st, antes)
+
+    def test_pin_errado_nao_altera_nada(self):
+        st = _settings_antigo()
+        antes = copy.deepcopy(st)
+        self.assertFalse(pin_verificar(st, "0000"))
+        self.assertEqual(st, antes)
+
+    def test_migracao_nao_exige_recriar_o_pin_nem_a_recuperacao(self):
+        st = _settings_antigo()
+        pin_migrar_se_preciso(st, "4821")
+        # a recuperação continua no formato antigo e continua funcionando
+        self.assertNotIn("pin_recovery_algo", st)
+        self.assertTrue(recuperacao_verificar(st, "12345678"))
+
+
+class TestRecuperacaoMigracao(unittest.TestCase):
+    def test_codigo_antigo_verifica_migra_e_passa_a_verificar_no_novo(self):
+        st = _settings_antigo()
+        antes = copy.deepcopy(st)
+        self.assertTrue(recuperacao_verificar(st, "12345678"))
+        self.assertFalse(recuperacao_verificar(st, "87654321"))
+        self.assertTrue(recuperacao_migrar_se_preciso(st, "12345678"))
+        self.assertEqual(st["pin_recovery_algo"], "pbkdf2")
+        self.assertEqual(st["pin_recovery_iter"], PIN_ITER)
+        self.assertEqual(st["pin_recovery_salt"], antes["pin_recovery_salt"])
+        self.assertTrue(recuperacao_verificar(st, "12345678"))
+        self.assertFalse(recuperacao_verificar(st, "87654321"))
+        mudaram = {k for k in set(st) | set(antes) if st.get(k) != antes.get(k)}
+        self.assertEqual(mudaram, {"pin_recovery_hash", "pin_recovery_algo", "pin_recovery_iter"})
+        self.assertFalse(recuperacao_migrar_se_preciso(st, "12345678"))
+
+
+class TestPinNovoEDesativar(unittest.TestCase):
+    def test_pin_novo_ja_nasce_em_pbkdf2(self):
+        st = {**DEFAULTS_BACKUP}
+        pin_definir(st, "7359", "salt-novo")
+        self.assertEqual((st["pin_algo"], st["pin_iter"], st["pin_salt"]), ("pbkdf2", PIN_ITER, "salt-novo"))
+        self.assertTrue(pin_verificar(st, "7359"))
+        self.assertFalse(pin_verificar(st, "7358"))
+        self.assertNotEqual(st["pin_hash"], hash_pin("7359", "salt-novo"))
+
+    def test_codigo_de_recuperacao_novo_ja_nasce_em_pbkdf2(self):
+        st = {**DEFAULTS_BACKUP}
+        recuperacao_definir(st, "11223344", "salt-rec")
+        self.assertTrue(recuperacao_verificar(st, "11223344"))
+        self.assertFalse(recuperacao_verificar(st, "11223345"))
+        self.assertEqual(st["pin_recovery_algo"], "pbkdf2")
+
+    def test_remover_pin_limpa_os_campos_incluindo_algo_e_iter(self):
+        st = _settings_antigo()
+        pin_migrar_se_preciso(st, "4821")
+        pin_remover(st)
+        for k in ("pin_hash", "pin_salt", "pin_algo", "pin_iter"):
+            self.assertNotIn(k, st)
+        self.assertEqual(st["jikyuu"], 1590)       # o resto fica
+
+
+class TestPinFioNaInterface(unittest.TestCase):
+    """O main.py e a aba Config só podem usar as funções novas, nunca o hash antigo."""
+
+    def test_nenhum_fluxo_usa_hash_pin_direto(self):
+        for arq in ("main.py", "tab_config.py"):
+            with open(arq, encoding="utf-8") as f:
+                src = f.read()
+            with self.subTest(arquivo=arq):
+                self.assertNotIn("hash_pin(", src)
+
+    def test_campos_novos_do_pin_nunca_entram_no_backup(self):
+        for campo in ("pin_algo", "pin_iter", "pin_recovery_algo", "pin_recovery_iter"):
+            self.assertIn(campo, BACKUP_CAMPOS_LOCAIS)
+        st = _settings_antigo()
+        pin_migrar_se_preciso(st, "4821")
+        recuperacao_migrar_se_preciso(st, "12345678")
+        e = _estado_2_61_1()
+        texto = backup_exportar(st, e["history"], e["overrides"], {}, e["holidays_corp"],
+                                "2026-12-07T00:00:00", "2.63.0")
+        exportado = json.loads(texto)["settings"]
+        for campo in ("pin_enabled", "pin_salt", "pin_hash", "pin_algo", "pin_iter",
+                      "pin_recovery_salt", "pin_recovery_hash",
+                      "pin_recovery_algo", "pin_recovery_iter"):
+            self.assertNotIn(campo, exportado)
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("ONION PAYROLL — SUITE DE TESTES AUTOMATIZADOS")
