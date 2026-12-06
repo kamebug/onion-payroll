@@ -12,6 +12,8 @@ regra de cálculo ou regra de negócio quebrou.
 import unittest
 import sys
 import importlib.util
+import json
+import copy
 from datetime import date
 
 
@@ -36,6 +38,7 @@ def carregar_funcoes_de_calculo():
         "Optional": __import__("typing").Optional,
         "math": __import__("math"),
         "calendar": __import__("calendar"),
+        "json": __import__("json"),   # Fase 3: funções de backup usam json
     }
     exec(src[start:end], namespace)
     return namespace
@@ -64,6 +67,10 @@ desconto_real_para_mes     = FUNCS["desconto_real_para_mes"]
 cycle_cfg_for_date         = FUNCS["cycle_cfg_for_date"]
 cycle_cfg_from_settings    = FUNCS["cycle_cfg_from_settings"]
 generate_cycle_for_month   = FUNCS["generate_cycle_for_month"]
+backup_exportar            = FUNCS["backup_exportar"]
+backup_validar             = FUNCS["backup_validar"]
+backup_montar_estado       = FUNCS["backup_montar_estado"]
+BACKUP_CAMPOS_LOCAIS       = FUNCS["BACKUP_CAMPOS_LOCAIS"]
 
 JIKYUU = 1500
 ANCHOR = date(2026, 1, 5)
@@ -1896,6 +1903,346 @@ class TestErasDeEscala(unittest.TestCase):
         cfg = cycle_cfg_from_settings({"group": "A", "jikyuu": 1500, "anchor_date": "2026-01-05"})
         self.assertEqual(cfg["group"], "A")
         self.assertNotIn("jikyuu", cfg)
+
+# ─────────────────────────────────────────────
+#  BACKUP DO USUÁRIO — exportar / importar (Fase 3, v2.62.0)
+#  Dados 100% FICTÍCIOS (estruturais): mesma forma do que a 2.61.1 grava,
+#  nenhum dado real de usuário.
+# ─────────────────────────────────────────────
+
+def _carregar_default_settings():
+    """Lê o DEFAULT_SETTINGS REAL do main.py (não uma cópia dos testes)."""
+    with open("main.py", encoding="utf-8") as f:
+        src = f.read()
+    ini = src.index("\nDEFAULT_SETTINGS = {")
+    fim = src.index("\n}\n", ini) + 3
+    ns = {"date": date}
+    exec(src[ini:fim], ns)
+    return ns["DEFAULT_SETTINGS"]
+
+
+DEFAULTS_BACKUP = _carregar_default_settings()
+
+
+def _estado_2_61_1():
+    """Estado realista de um aparelho na 2.61.1, com PIN ativo."""
+    settings = {
+        **DEFAULTS_BACKUP,
+        "jikyuu": 1590, "group": "A", "anchor_date": "2026-01-05",
+        "anchor_group": "A", "cycle_type": "4x2", "cycle_type_confirmed": True,
+        "cycle_eras": [{"until": "2026-03-01", "cycle_type": "4x2", "group": "B",
+                        "anchor_date": "2025-06-02", "anchor_group": None,
+                        "alt_monthly_rest_pattern": "5x2", "shift_anchor_date": None}],
+        "fixed_monthly_bonus": 12000, "monthly_allowance": 5000,
+        "hire_date": "2021-04-01", "round_mode": "truncate", "wage_round_mode": "up",
+        # credenciais e consentimento DESTE aparelho
+        "pin_enabled": True, "pin_salt": "SAL-FICTICIO", "pin_hash": "HASH-FICTICIO-SEGREDO",
+        "pin_recovery_method": "code", "pin_recovery_salt": "SAL2-FICTICIO",
+        "pin_recovery_hash": "HASH2-FICTICIO-SEGREDO",
+        "disclaimer_accepted": True, "disclaimer_accepted_at": "2026-01-02T09:00:00",
+    }
+    entrada = lambda mes, bruto: {
+        "month": mes, "gross": bruto, "deductions": 52000, "net": bruto - 52000,
+        "dias_uteis": 20, "dias_kyujitsu": 2, "dias_hokyu": 0, "dias_falta": 1,
+        "dias_yukyu": 1, "dias_tokyu": 0, "dias_chikoku": 0, "dias_kyugyo": 0,
+        "h_shonai": 150.5, "h_shogai": 12.0, "h_hochgai": 0, "h_shinya": 40.5,
+        "h_kyushu": 8.0, "h_hokyu": 0, "h_60": 0, "h_yukyu": 8.0, "h_jitsuro": 160.5,
+        "h_kojo": 0, "kihon": 238500, "shonai_k": 0, "shogai_k": 21000, "zangyo": 21000,
+        "yakin": 15000, "kyushutsu": 9000, "kanri": 0, "gijutsu": 0, "leader": 0,
+        "seisan": 0, "hosho": 0, "tsukkin": 12000, "ta_teate": 0, "ikkin": 0,
+        "teate_60": 0, "kenpo": 14000, "kaigo": 0, "nenkin": 25000, "koyo": 1800,
+        "shotoku": 6000, "jumin": 5200, "ta_kojo": 0,
+        "jikyuu_effective": 1590, "fixed_monthly_bonus_effective": 12000,
+        "monthly_allowance_effective": 5000,
+    }
+    history = [entrada("2026-04", 330000), entrada("2026-05", 342500)]
+    overrides = {
+        "2026-06": {
+            "3": {"status": "absent"},
+            "5": {"status": "yukyu"},
+            "8": {"status": "normal", "start": "20:35", "end": "09:35",
+                  "break_min": 65, "abono": 3000, "extra_minutes": 30},
+            "14": {"status": "early", "end": "04:00"},
+            "21": {"status": "holiday", "yukyu_on_holiday": False},
+            "28": {"status": "legal", "start": "20:35", "end": "08:35"},
+        },
+        "2026-05": {"12": {"status": "absent"}},
+    }
+    return {
+        "settings": settings, "history": history, "overrides": overrides,
+        "holidays": {}, "holidays_corp": {"2026-06": [12, 13], "2026-08": [13]},
+    }
+
+
+def _exportar(e, quando="2026-12-07T10:00:00", versao="2.61.1"):
+    return backup_exportar(e["settings"], e["history"], e["overrides"],
+                           e["holidays"], e["holidays_corp"], quando, versao)
+
+
+def _forecast_do_estado(settings, overrides, holidays_corp):
+    """Previsão do mês 2026-06 a partir de settings/overrides, como o app faz."""
+    s = settings
+    return compute_monthly_forecast(
+        year=2026, month=6, jikyuu=int(s["jikyuu"]),
+        anchor_date=date.fromisoformat(s["anchor_date"]), group=s["group"],
+        holiday_days=[], day_overrides=overrides.get("2026-06", {}),
+        odd_month_bonus=int(s["odd_bonus"]), extra_bonus=int(s["extra_bonus"]),
+        deduction_mode="fixed", fixed_deduction=int(s["fixed_deduction"]),
+        history_avg_deduction=0, block=int(s["block"]),
+        shift_type_cfg=s["shift_type"], cfg_start=s["shift_start"],
+        cfg_end=s["shift_end"], cfg_break=int(s["shift_break"]), cfg_ot=s["shift_ot"],
+        corp_holiday_days=holidays_corp.get("2026-06", []),
+        cycle_type=s["cycle_type"], anchor_group=s["anchor_group"],
+        fixed_monthly_bonus=int(s["fixed_monthly_bonus"]),
+        monthly_allowance=int(s["monthly_allowance"]),
+        round_mode=s["round_mode"], wage_round_mode=s["wage_round_mode"],
+        use_leader_addon=s["use_leader_addon"],
+        leader_addon_hours=s["leader_addon_hours"],
+        cycle_eras=s["cycle_eras"], kyujitsu_rate_mode=s["kyujitsu_rate_mode"],
+    )
+
+
+class TestBackupExportar(unittest.TestCase):
+
+    def test_formato_do_arquivo(self):
+        obj = json.loads(_exportar(_estado_2_61_1()))
+        self.assertEqual(obj["app"], "onion-payroll")
+        self.assertEqual(obj["schema"], 1)
+        self.assertEqual(obj["exported_at"], "2026-12-07T10:00:00")
+        for chave in ("settings", "history", "overrides", "holidays", "holidays_corp"):
+            self.assertIn(chave, obj)
+
+    def test_nunca_inclui_pin_nem_recuperacao(self):
+        """Decisão definitiva do Kame (plano §11.3)."""
+        texto = _exportar(_estado_2_61_1())
+        obj = json.loads(texto)
+        for campo in ("pin_enabled", "pin_salt", "pin_hash", "pin_recovery_method",
+                      "pin_recovery_salt", "pin_recovery_hash"):
+            self.assertNotIn(campo, obj["settings"])
+        self.assertNotIn("SEGREDO", texto)
+        self.assertNotIn("SAL-FICTICIO", texto)
+
+    def test_nao_inclui_aceite_legal_do_aparelho(self):
+        obj = json.loads(_exportar(_estado_2_61_1()))
+        self.assertNotIn("disclaimer_accepted", obj["settings"])
+        self.assertNotIn("disclaimer_accepted_at", obj["settings"])
+
+    def test_exportar_nao_altera_o_estado_original(self):
+        e = _estado_2_61_1()
+        antes = copy.deepcopy(e)
+        _exportar(e)
+        self.assertEqual(e, antes)
+        self.assertIn("pin_hash", e["settings"])
+
+    def test_exporta_dados_de_usuario_sem_perda(self):
+        e = _estado_2_61_1()
+        obj = json.loads(_exportar(e))
+        self.assertEqual(obj["history"], e["history"])
+        self.assertEqual(obj["overrides"], e["overrides"])
+        self.assertEqual(obj["holidays_corp"], e["holidays_corp"])
+        self.assertEqual(obj["settings"]["cycle_eras"], e["settings"]["cycle_eras"])
+
+
+class TestBackupRoundTrip(unittest.TestCase):
+
+    def _importar(self, e, settings_do_aparelho):
+        ok, erros, dados, resumo = backup_validar(_exportar(e), DEFAULTS_BACKUP)
+        self.assertTrue(ok, erros)
+        return backup_montar_estado(dados, settings_do_aparelho, DEFAULTS_BACKUP), resumo
+
+    def test_round_trip_no_mesmo_aparelho_reproduz_tudo(self):
+        e = _estado_2_61_1()
+        novo, _ = self._importar(e, e["settings"])
+        self.assertEqual(novo["settings"], e["settings"])
+        self.assertEqual(novo["history"], e["history"])
+        self.assertEqual(novo["overrides"], e["overrides"])
+        self.assertEqual(novo["holidays_corp"], e["holidays_corp"])
+
+    def test_round_trip_em_aparelho_novo_traz_os_dados_sem_o_pin(self):
+        e = _estado_2_61_1()
+        aparelho_novo = {**DEFAULTS_BACKUP, "disclaimer_accepted": True,
+                         "disclaimer_accepted_at": "2026-12-07T11:00:00"}
+        novo, _ = self._importar(e, aparelho_novo)
+        esperado = {k: v for k, v in e["settings"].items()
+                    if k not in BACKUP_CAMPOS_LOCAIS}
+        for k, v in esperado.items():
+            self.assertEqual(novo["settings"][k], v, k)
+        self.assertEqual(novo["history"], e["history"])
+        self.assertEqual(novo["overrides"], e["overrides"])
+        self.assertFalse(novo["settings"]["pin_enabled"])
+        self.assertNotIn("pin_hash", novo["settings"])
+        self.assertNotIn("pin_salt", novo["settings"])
+        self.assertTrue(novo["settings"]["disclaimer_accepted"])
+        self.assertEqual(novo["settings"]["disclaimer_accepted_at"], "2026-12-07T11:00:00")
+
+    def test_import_preserva_o_pin_do_aparelho_de_destino(self):
+        e = _estado_2_61_1()
+        destino = {**DEFAULTS_BACKUP, "pin_enabled": True, "pin_salt": "OUTRO",
+                   "pin_hash": "HASH-DESTINO", "disclaimer_accepted": True}
+        novo, _ = self._importar(e, destino)
+        self.assertTrue(novo["settings"]["pin_enabled"])
+        self.assertEqual(novo["settings"]["pin_hash"], "HASH-DESTINO")
+        self.assertEqual(novo["settings"]["pin_salt"], "OUTRO")
+
+    def test_calculo_do_mes_confere_yen_a_yen_apos_restaurar(self):
+        """Teste de upgrade (plano §0.1.3), parte do cálculo: o mês calculado
+        com os dados restaurados é IDÊNTICO ao calculado antes do backup."""
+        e = _estado_2_61_1()
+        antes = _forecast_do_estado(e["settings"], e["overrides"], e["holidays_corp"])
+        novo, _ = self._importar(e, {**DEFAULTS_BACKUP, "disclaimer_accepted": True})
+        depois = _forecast_do_estado(novo["settings"], novo["overrides"], novo["holidays_corp"])
+        self.assertEqual(antes, depois)
+        self.assertGreater(antes["gross"], 0)
+
+    def test_resumo_conta_os_dados(self):
+        _, resumo = self._importar(_estado_2_61_1(), {})
+        self.assertEqual(resumo["meses_historico"], 2)
+        self.assertEqual(resumo["dias_ajustados"], 7)
+        self.assertEqual(resumo["feriados_corp"], 3)
+        self.assertEqual(resumo["exported_at"], "2026-12-07T10:00:00")
+        self.assertEqual(resumo["app_version"], "2.61.1")
+        self.assertFalse(resumo["tinha_credenciais"])
+
+    def test_migracao_do_ciclo_confirmado_como_no_boot(self):
+        e = _estado_2_61_1()
+        del e["settings"]["cycle_type_confirmed"]
+        novo, _ = self._importar(e, {})
+        self.assertTrue(novo["settings"]["cycle_type_confirmed"])
+
+    def test_backup_antigo_sem_campos_novos_completa_com_padroes(self):
+        e = _estado_2_61_1()
+        for k in ("cycle_eras", "kyujitsu_rate_mode", "wage_round_mode"):
+            del e["settings"][k]
+        novo, _ = self._importar(e, {})
+        self.assertEqual(novo["settings"]["cycle_eras"], DEFAULTS_BACKUP["cycle_eras"])
+        self.assertEqual(novo["settings"]["kyujitsu_rate_mode"], DEFAULTS_BACKUP["kyujitsu_rate_mode"])
+
+    def test_feriados_legados_vao_e_voltam(self):
+        e = _estado_2_61_1()
+        e["holidays"] = {"2026-06": [1, 2]}
+        novo, _ = self._importar(e, {})
+        self.assertEqual(novo["holidays"], {"2026-06": [1, 2]})
+
+    def test_campos_extras_desconhecidos_sao_preservados(self):
+        e = _estado_2_61_1()
+        e["settings"]["campo_de_versao_antiga"] = "x"
+        novo, _ = self._importar(e, {})
+        self.assertEqual(novo["settings"]["campo_de_versao_antiga"], "x")
+
+
+class TestBackupImportarInvalido(unittest.TestCase):
+    """Import inválido recusa e NÃO devolve dados (logo, nada é gravado)."""
+
+    def _recusa(self, texto):
+        ok, erros, dados, resumo = backup_validar(texto, DEFAULTS_BACKUP)
+        self.assertFalse(ok, f"deveria recusar: {str(texto)[:60]!r}")
+        self.assertTrue(erros)
+        self.assertIsNone(dados)
+        self.assertIsNone(resumo)
+
+    def _alterado(self, mutar):
+        obj = json.loads(_exportar(_estado_2_61_1()))
+        mutar(obj)
+        return json.dumps(obj, ensure_ascii=False)
+
+    def test_vazio_e_lixo(self):
+        for t in ("", "   \n", None, 123, "texto qualquer", "{", "[]", "null", "42", '"x"'):
+            self._recusa(t)
+
+    def test_arquivo_truncado_em_qualquer_ponto_e_recusado(self):
+        texto = _exportar(_estado_2_61_1())
+        for corte in range(1, len(texto), max(1, len(texto) // 60)):
+            self._recusa(texto[:corte])
+
+    def test_app_ou_schema_errado(self):
+        self._recusa(self._alterado(lambda o: o.update(app="outro-app")))
+        self._recusa(self._alterado(lambda o: o.pop("app")))
+        self._recusa(self._alterado(lambda o: o.update(schema=2)))
+        self._recusa(self._alterado(lambda o: o.update(schema=0)))
+        self._recusa(self._alterado(lambda o: o.update(schema="1")))
+        self._recusa(self._alterado(lambda o: o.update(schema=True)))
+        self._recusa(self._alterado(lambda o: o.pop("schema")))
+
+    def test_secao_ausente_ou_com_forma_errada(self):
+        for sec in ("settings", "history", "overrides"):
+            self._recusa(self._alterado(lambda o, s=sec: o.pop(s)))
+        self._recusa(self._alterado(lambda o: o.update(settings=[])))
+        self._recusa(self._alterado(lambda o: o.update(history={})))
+        self._recusa(self._alterado(lambda o: o.update(overrides=[])))
+        self._recusa(self._alterado(lambda o: o.update(holidays_corp=[])))
+        self._recusa(self._alterado(lambda o: o.update(holidays=5)))
+
+    def test_history_com_item_invalido(self):
+        self._recusa(self._alterado(lambda o: o["history"].append("lixo")))
+        self._recusa(self._alterado(lambda o: o["history"][0].update(month="2026-13")))
+        self._recusa(self._alterado(lambda o: o["history"][0].update(month="26-05")))
+        self._recusa(self._alterado(lambda o: o["history"][0].pop("month")))
+        self._recusa(self._alterado(lambda o: o["history"][0].update(gross=[1, 2])))
+        self._recusa(self._alterado(lambda o: o["history"][0].update(gross={"a": 1})))
+
+    def test_overrides_com_forma_invalida(self):
+        self._recusa(self._alterado(lambda o: o["overrides"].update({"2026-13": {}})))
+        self._recusa(self._alterado(lambda o: o["overrides"]["2026-06"].update({"32": {}})))
+        self._recusa(self._alterado(lambda o: o["overrides"]["2026-06"].update({"x": {}})))
+        self._recusa(self._alterado(lambda o: o["overrides"]["2026-06"].update({"4": "absent"})))
+        self._recusa(self._alterado(lambda o: o["overrides"]["2026-06"]["3"].update(status=7)))
+
+    def test_feriados_com_dias_invalidos(self):
+        self._recusa(self._alterado(lambda o: o["holidays_corp"].update({"2026-06": [32]})))
+        self._recusa(self._alterado(lambda o: o["holidays_corp"].update({"2026-06": ["12"]})))
+        self._recusa(self._alterado(lambda o: o["holidays_corp"].update({"2026-06": [True]})))
+        self._recusa(self._alterado(lambda o: o["holidays_corp"].update({"junho": [1]})))
+
+    def test_settings_com_tipo_errado_que_poderia_travar_o_app(self):
+        self._recusa(self._alterado(lambda o: o["settings"].update(jikyuu="mil e quinhentos")))
+        self._recusa(self._alterado(lambda o: o["settings"].update(jikyuu=True)))
+        self._recusa(self._alterado(lambda o: o["settings"].update(cycle_eras="x")))
+        self._recusa(self._alterado(lambda o: o["settings"].update(use_leader_addon="sim")))
+        self._recusa(self._alterado(lambda o: o["settings"].update(group=5)))
+
+    def test_texto_gigante_e_recusado(self):
+        self._recusa("{" + " " * 6_000_000 + "}")
+
+    def test_recusar_nao_altera_nada(self):
+        e = _estado_2_61_1()
+        antes = copy.deepcopy(e)
+        backup_validar(_exportar(e)[:-20], DEFAULTS_BACKUP)
+        self.assertEqual(e, antes)
+
+
+class TestBackupSeguranca(unittest.TestCase):
+
+    def test_credencial_injetada_no_arquivo_e_ignorada(self):
+        """Um arquivo adulterado com pin_hash/pin_enabled não cria PIN."""
+        obj = json.loads(_exportar(_estado_2_61_1()))
+        obj["settings"].update(pin_enabled=True, pin_hash="INJETADO", pin_salt="X",
+                               disclaimer_accepted=True,
+                               disclaimer_accepted_at="1999-01-01")
+        ok, erros, dados, resumo = backup_validar(json.dumps(obj), DEFAULTS_BACKUP)
+        self.assertTrue(ok, erros)
+        self.assertTrue(resumo["tinha_credenciais"])
+        self.assertNotIn("pin_hash", dados["settings"])
+        self.assertNotIn("pin_enabled", dados["settings"])
+        destino = {**DEFAULTS_BACKUP, "disclaimer_accepted": False}
+        novo = backup_montar_estado(dados, destino, DEFAULTS_BACKUP)
+        self.assertFalse(novo["settings"]["pin_enabled"])
+        self.assertNotIn("pin_hash", novo["settings"])
+        self.assertFalse(novo["settings"]["disclaimer_accepted"])
+        self.assertNotEqual(novo["settings"]["disclaimer_accepted_at"], "1999-01-01")
+
+    def test_montar_estado_nao_inventa_campos_de_credencial(self):
+        ok, _, dados, _ = backup_validar(_exportar(_estado_2_61_1()), DEFAULTS_BACKUP)
+        novo = backup_montar_estado(dados, {}, DEFAULTS_BACKUP)
+        for campo in ("pin_salt", "pin_hash", "pin_recovery_method",
+                      "pin_recovery_salt", "pin_recovery_hash"):
+            self.assertNotIn(campo, novo["settings"])
+
+    def test_montar_estado_nao_altera_os_dados_validados(self):
+        ok, _, dados, _ = backup_validar(_exportar(_estado_2_61_1()), DEFAULTS_BACKUP)
+        antes = copy.deepcopy(dados)
+        backup_montar_estado(dados, {"pin_hash": "X"}, DEFAULTS_BACKUP)
+        self.assertEqual(dados, antes)
+
 
 if __name__ == "__main__":
     print("=" * 60)

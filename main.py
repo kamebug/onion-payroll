@@ -1475,6 +1475,203 @@ def compute_monthly_forecast(
     }
 
 # ─────────────────────────────────────────────
+#  BACKUP DO USUÁRIO — exportar / importar (Fase 3, v2.62.0)
+#  Funções PURAS (sem Flet, sem storage): ficam neste bloco para
+#  serem testáveis por test_main.py como o motor de cálculo.
+# ─────────────────────────────────────────────
+
+BACKUP_APP = "onion-payroll"
+BACKUP_SCHEMA = 1
+# Credenciais do PIN: NUNCA entram no arquivo de backup (decisão do Kame,
+# 2026-12-06, definitiva — plano §11.3). pin_enabled sai junto: um arquivo
+# com pin_enabled=True e sem hash trancaria o usuário para fora.
+BACKUP_CREDENCIAIS = (
+    "pin_enabled", "pin_salt", "pin_hash",
+    "pin_recovery_method", "pin_recovery_salt", "pin_recovery_hash",
+)
+# Campos que pertencem ao APARELHO, não aos dados: credenciais + aceite
+# legal (consentimento é de cada aparelho; nenhum consentimento é inferido
+# de um arquivo). Saem do export e, no import, o valor LOCAL é preservado.
+BACKUP_CAMPOS_LOCAIS = BACKUP_CREDENCIAIS + ("disclaimer_accepted", "disclaimer_accepted_at")
+_BACKUP_MAX_CHARS = 5_000_000
+
+
+def backup_exportar(settings, history, overrides, holidays, holidays_corp,
+                    exported_at: str, app_version: str) -> str:
+    """Gera o texto JSON do backup. `holidays` é o valor CRU da chave legada
+    `onion_holidays` (não o dicionário mesclado em tempo de execução)."""
+    st = {k: v for k, v in (settings or {}).items() if k not in BACKUP_CAMPOS_LOCAIS}
+    obj = {
+        "app": BACKUP_APP,
+        "schema": BACKUP_SCHEMA,
+        "exported_at": exported_at,
+        "app_version": app_version,
+        "settings": st,
+        "history": history if isinstance(history, list) else [],
+        "overrides": overrides if isinstance(overrides, dict) else {},
+        "holidays": holidays if isinstance(holidays, dict) else {},
+        "holidays_corp": holidays_corp if isinstance(holidays_corp, dict) else {},
+    }
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+def _backup_mes_valido(s) -> bool:
+    return (isinstance(s, str) and len(s) == 7 and s[4] == "-"
+            and s[:4].isdigit() and s[5:].isdigit() and 1 <= int(s[5:]) <= 12)
+
+
+def _backup_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _backup_tipo_ok(valor, padrao) -> bool:
+    """Compara o tipo de um campo de settings com o do DEFAULT_SETTINGS."""
+    if padrao is None:
+        return valor is None or isinstance(valor, str)
+    if isinstance(padrao, bool):
+        return isinstance(valor, bool)
+    if isinstance(padrao, (int, float)):
+        return _backup_num(valor)
+    if isinstance(padrao, str):
+        return isinstance(valor, str)
+    if isinstance(padrao, list):
+        return isinstance(valor, list)
+    if isinstance(padrao, dict):
+        return isinstance(valor, dict)
+    return True
+
+
+def _backup_validar_feriados(nome: str, obj, erros: list) -> dict:
+    if obj is None:
+        return {}
+    if not isinstance(obj, dict):
+        erros.append(f"'{nome}' deve ser um objeto")
+        return {}
+    for mk, dias in obj.items():
+        if not _backup_mes_valido(mk):
+            erros.append(f"'{nome}': mês inválido {mk!r}")
+        elif not isinstance(dias, list) or not all(
+                isinstance(d, int) and not isinstance(d, bool) and 1 <= d <= 31 for d in dias):
+            erros.append(f"'{nome}': dias inválidos em {mk}")
+    return obj
+
+
+def backup_validar(texto, defaults: dict):
+    """Valida o texto de um backup SEM tocar em nada.
+    Retorna (ok, erros, dados, resumo). `dados` só existe se ok=True."""
+    erros: list = []
+    if not isinstance(texto, str) or not texto.strip():
+        return False, ["O texto está vazio."], None, None
+    if len(texto) > _BACKUP_MAX_CHARS:
+        return False, ["O texto é grande demais para ser um backup do Onion Payroll."], None, None
+    try:
+        obj = json.loads(texto)
+    except Exception:
+        return False, ["O texto não é um backup válido (JSON ilegível ou cortado)."], None, None
+    if not isinstance(obj, dict):
+        return False, ["O texto não é um backup do Onion Payroll."], None, None
+    if obj.get("app") != BACKUP_APP:
+        return False, ["Este arquivo não é um backup do Onion Payroll."], None, None
+    schema = obj.get("schema")
+    if isinstance(schema, bool) or not isinstance(schema, int):
+        return False, ["Backup sem versão de formato (schema)."], None, None
+    if schema > BACKUP_SCHEMA:
+        return False, [f"Backup de formato mais novo (schema {schema}). Atualize o app antes de importar."], None, None
+    if schema < 1:
+        return False, [f"Formato de backup desconhecido (schema {schema})."], None, None
+
+    for nome in ("settings", "history", "overrides"):
+        if nome not in obj:
+            erros.append(f"Falta a seção '{nome}'.")
+    if erros:
+        return False, erros, None, None
+
+    # settings: objeto; campos conhecidos precisam ter o tipo do padrão
+    settings = obj["settings"]
+    if not isinstance(settings, dict):
+        erros.append("'settings' deve ser um objeto")
+    else:
+        for k, padrao in defaults.items():
+            if k in settings and k not in BACKUP_CAMPOS_LOCAIS and not _backup_tipo_ok(settings[k], padrao):
+                erros.append(f"settings.{k}: tipo inválido")
+
+    # history: lista de objetos com 'month' AAAA-MM e valores simples
+    history = obj["history"]
+    if not isinstance(history, list):
+        erros.append("'history' deve ser uma lista")
+    else:
+        for i, e in enumerate(history):
+            if not isinstance(e, dict) or not _backup_mes_valido(e.get("month")):
+                erros.append(f"history[{i}]: item inválido (mês ausente ou fora de AAAA-MM)")
+                continue
+            for k, v in e.items():
+                if isinstance(v, (list, dict)) or isinstance(v, bool):
+                    erros.append(f"history[{i}].{k}: valor inválido")
+                    break
+
+    # overrides: {"AAAA-MM": {"<dia>": {...}}}
+    overrides = obj["overrides"]
+    if not isinstance(overrides, dict):
+        erros.append("'overrides' deve ser um objeto")
+    else:
+        for mk, dias in overrides.items():
+            if not _backup_mes_valido(mk) or not isinstance(dias, dict):
+                erros.append(f"overrides: mês inválido {mk!r}")
+                continue
+            for d, ov in dias.items():
+                if not (isinstance(d, str) and d.isdigit() and 1 <= int(d) <= 31) or not isinstance(ov, dict):
+                    erros.append(f"overrides[{mk}]: dia inválido {d!r}")
+                elif "status" in ov and not isinstance(ov["status"], str):
+                    erros.append(f"overrides[{mk}][{d}].status inválido")
+
+    holidays = _backup_validar_feriados("holidays", obj.get("holidays"), erros)
+    holidays_corp = _backup_validar_feriados("holidays_corp", obj.get("holidays_corp"), erros)
+
+    if erros:
+        return False, erros[:8], None, None
+
+    dados = {
+        "settings": {k: v for k, v in settings.items() if k not in BACKUP_CAMPOS_LOCAIS},
+        "history": history,
+        "overrides": overrides,
+        "holidays": holidays,
+        "holidays_corp": holidays_corp,
+    }
+    resumo = {
+        "meses_historico": len(history),
+        "dias_ajustados": sum(len(d) for d in overrides.values()),
+        "feriados_corp": sum(len(d) for d in holidays_corp.values()),
+        "exported_at": obj.get("exported_at") if isinstance(obj.get("exported_at"), str) else "",
+        "app_version": obj.get("app_version") if isinstance(obj.get("app_version"), str) else "",
+        "tinha_credenciais": any(k in settings for k in BACKUP_CAMPOS_LOCAIS),
+    }
+    return True, [], dados, resumo
+
+
+def backup_montar_estado(dados: dict, settings_atual: dict, defaults: dict) -> dict:
+    """Valores finais a gravar após a confirmação. Settings importado
+    completa com os padrões (como o boot faz) e PRESERVA do aparelho as
+    credenciais do PIN e o aceite legal."""
+    novo = {**defaults, **dados["settings"]}
+    # Mesma migração do boot (v2.14): ciclo já salvo = já confirmado.
+    if "cycle_type" in dados["settings"] and "cycle_type_confirmed" not in dados["settings"]:
+        novo["cycle_type_confirmed"] = True
+    for k in BACKUP_CAMPOS_LOCAIS:
+        if isinstance(settings_atual, dict) and k in settings_atual:
+            novo[k] = settings_atual[k]
+        elif k in defaults:
+            novo[k] = defaults[k]
+        else:
+            novo.pop(k, None)   # não inventa campo (ex.: pin_hash=None)
+    return {
+        "settings": novo,
+        "history": dados["history"],
+        "overrides": dados["overrides"],
+        "holidays": dados["holidays"],
+        "holidays_corp": dados["holidays_corp"],
+    }
+
+# ─────────────────────────────────────────────
 #  MODAL HELPER — compatível com Flet 0.85
 # ─────────────────────────────────────────────
 
@@ -4857,6 +5054,207 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all):
         page.overlay.append(bg)
         page.update()
 
+    # ── Backup dos dados (Fase 3, v2.62.0) ───────────────────────────
+    # Sem FilePicker (não funciona no PWA, ver _import_csv): o backup é um
+    # TEXTO que o usuário copia/cola. Lógica pura em backup_* (testada);
+    # aqui só a interface.
+    def _painel_backup(controles, largura=360, borda="#333333"):
+        painel = ft.Container(
+            content=ft.Column(controls=controles, spacing=10, tight=True,
+                              scroll=ft.ScrollMode.AUTO),
+            bgcolor=BG_CARD, border_radius=14, padding=16,
+            width=min(largura, int((page.width or 420) * 0.92)),
+            border=ft.Border.all(1, borda),
+        )
+        return ft.Container(
+            content=ft.Column(controls=[painel],
+                              alignment=ft.MainAxisAlignment.CENTER,
+                              horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            bgcolor="#CC000000", expand=True, alignment=ft.Alignment(0, 0),
+        )
+
+    def _campo_backup(**kw):
+        return ft.TextField(
+            multiline=True, min_lines=6, max_lines=10, text_size=10,
+            bgcolor="#2A2A2A", color="#F0F0F0",
+            border_color="#333333", focused_border_color="#00D2C6",
+            label_style=ft.TextStyle(color="#A0A0A0"), **kw)
+
+    def _exportar_dados(_=None):
+        ov_ref = [None]
+        texto = backup_exportar(
+            load_json(page, KEY_SETTINGS, {}),
+            load_json(page, KEY_HISTORY, []),
+            load_json(page, KEY_OVERRIDES, {}),
+            load_json(page, KEY_HOLIDAYS, {}),
+            load_json(page, "onion_holidays_corp", {}),
+            datetime.now().isoformat(timespec="seconds"),
+            APP_VERSION,
+        )
+        campo = _campo_backup(value=texto, read_only=True)
+        msg = ft.Text("", size=11, color=ACCENT)
+
+        def _close(_=None):
+            if ov_ref[0] in page.overlay:
+                page.overlay.remove(ov_ref[0])
+            page.update()
+
+        def _copiar(_=None):
+            async def _do_copy():
+                try:
+                    cb = ft.Clipboard()
+                    await cb.set(texto)
+                    msg.value = "✅ Copiado! Cole em um lugar seguro (anotações, e-mail para você mesmo)."
+                    msg.color = ACCENT
+                except Exception:
+                    msg.value = ("Não foi possível copiar sozinho. Toque no texto, "
+                                 "selecione tudo e copie manualmente.")
+                    msg.color = YEN_GOLD
+                page.update()
+            page.run_task(_do_copy)
+
+        ov = _painel_backup([
+            ft.Row(controls=[
+                ft.Text("Exportar meus dados", size=14, color=TEXT_PRIMARY,
+                        weight=ft.FontWeight.W_700, expand=True),
+                ft.TextButton("✕", on_click=_close,
+                              style=ft.ButtonStyle(color=TEXT_SECONDARY)),
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.Text("Copie o texto abaixo e guarde fora do app. Ele contém seus dados "
+                    "de pagamento — guarde em lugar seguro.",
+                    size=11, color=TEXT_SECONDARY),
+            ft.Text("🔒 Seu PIN e o código de recuperação NÃO entram no backup. "
+                    "Depois de restaurar em outro aparelho, crie o PIN de novo em ⚙️ Config.",
+                    size=11, color=YEN_GOLD),
+            campo,
+            msg,
+            ft.Row(controls=[
+                ft.TextButton("Fechar", on_click=_close,
+                              style=ft.ButtonStyle(color=TEXT_SECONDARY)),
+                ft.FilledButton("Copiar", icon="content_copy", on_click=_copiar,
+                                style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212")),
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+        ])
+        ov_ref[0] = ov
+        page.overlay.append(ov)
+        page.update()
+
+    def _importar_dados(_=None):
+        ov_ref = [None]
+        campo = _campo_backup(label="Cole aqui o texto do backup")
+        msg = ft.Text("", size=11, color=DANGER)
+        corpo = ft.Column(spacing=10, tight=True)
+
+        def _close(_=None):
+            if ov_ref[0] in page.overlay:
+                page.overlay.remove(ov_ref[0])
+            page.update()
+
+        def _fechar_e_atualizar(_=None):
+            _close()
+            refresh_all()
+
+        def _aplicar(dados):
+            novo = backup_montar_estado(
+                dados, load_json(page, KEY_SETTINGS, {}), DEFAULT_SETTINGS)
+            save_json(page, KEY_SETTINGS, novo["settings"])
+            save_json(page, KEY_HISTORY, novo["history"])
+            save_json(page, KEY_OVERRIDES, novo["overrides"])
+            save_json(page, "onion_holidays_corp", novo["holidays_corp"])
+            if novo["holidays"]:   # chave legada: só grava se o backup trouxe algo
+                save_json(page, KEY_HOLIDAYS, novo["holidays"])
+                for mk, dias in novo["holidays"].items():
+                    lst = state["holidays"].setdefault(mk, [])
+                    for d in dias:
+                        if d not in lst:
+                            lst.append(d)
+            state["settings"] = novo["settings"]
+            state["history"] = novo["history"]
+            state["overrides"] = novo["overrides"]
+            state["holidays_corp"] = novo["holidays_corp"]
+            _mem_cache[KEY_SETTINGS] = novo["settings"]
+            try:
+                state["hol_odd_bonus"] = int(novo["settings"].get("odd_bonus", 50000))
+            except Exception:
+                pass
+
+        def _tela_sucesso(resumo):
+            corpo.controls = [
+                ft.Text("✅ Backup restaurado", size=14, color=ACCENT,
+                        weight=ft.FontWeight.W_700),
+                ft.Text(f"{resumo['meses_historico']} mês(es) de histórico, "
+                        f"{resumo['dias_ajustados']} dia(s) ajustado(s), "
+                        f"{resumo['feriados_corp']} feriado(s) corporativo(s).",
+                        size=12, color=TEXT_SECONDARY),
+                ft.Text("Seu PIN não faz parte do backup: se usava PIN em outro "
+                        "aparelho, crie-o de novo em ⚙️ Config.",
+                        size=11, color=YEN_GOLD),
+                ft.FilledButton("Fechar", on_click=_fechar_e_atualizar,
+                                style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212")),
+            ]
+            page.update()
+
+        def _tela_confirmar(dados, resumo):
+            def _sim(_=None):
+                _aplicar(dados)
+                _tela_sucesso(resumo)
+            quando = resumo["exported_at"] or "data desconhecida"
+            corpo.controls = [
+                ft.Text("Substituir TODOS os dados deste aparelho?", size=14,
+                        color=DANGER, weight=ft.FontWeight.W_700),
+                ft.Text(f"Backup de {quando}"
+                        + (f" (app v{resumo['app_version']})" if resumo["app_version"] else "")
+                        + f": {resumo['meses_historico']} mês(es) de histórico, "
+                          f"{resumo['dias_ajustados']} dia(s) ajustado(s), "
+                          f"{resumo['feriados_corp']} feriado(s) corporativo(s).",
+                        size=12, color=TEXT_SECONDARY),
+                ft.Text("Configurações, histórico, ajustes de dia e feriados "
+                        "corporativos atuais serão SUBSTITUÍDOS. Se quiser guardar "
+                        "o que existe agora, cancele e use \"Exportar meus dados\" antes.",
+                        size=11, color=YEN_GOLD),
+                ft.Text("O PIN deste aparelho (se houver) continua como está.",
+                        size=11, color=TEXT_MUTED),
+                ft.Row(controls=[
+                    ft.TextButton("Cancelar", on_click=_close,
+                                  style=ft.ButtonStyle(color=TEXT_SECONDARY)),
+                    ft.FilledButton("Substituir tudo", on_click=_sim,
+                                    style=ft.ButtonStyle(bgcolor=DANGER)),
+                ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ]
+            page.update()
+
+        def _verificar(_=None):
+            ok, erros, dados, resumo = backup_validar(campo.value or "", DEFAULT_SETTINGS)
+            if not ok:
+                msg.value = "❌ Nada foi alterado.\n" + "\n".join("• " + e for e in erros)
+                page.update()
+                return
+            _tela_confirmar(dados, resumo)
+
+        corpo.controls = [
+            ft.Row(controls=[
+                ft.Text("Importar meus dados", size=14, color=TEXT_PRIMARY,
+                        weight=ft.FontWeight.W_700, expand=True),
+                ft.TextButton("✕", on_click=_close,
+                              style=ft.ButtonStyle(color=TEXT_SECONDARY)),
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.Text("Cole o texto de um backup feito com \"Exportar meus dados\". "
+                    "Nada é alterado até você confirmar na próxima tela.",
+                    size=11, color=TEXT_SECONDARY),
+            campo,
+            msg,
+            ft.Row(controls=[
+                ft.TextButton("Cancelar", on_click=_close,
+                              style=ft.ButtonStyle(color=TEXT_SECONDARY)),
+                ft.FilledButton("Verificar", on_click=_verificar,
+                                style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212")),
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+        ]
+        ov = _painel_backup([corpo])
+        ov_ref[0] = ov
+        page.overlay.append(ov)
+        page.update()
+
     def _clear_all(_):
         ov_ref = [None]
         def _close(_=None):
@@ -4980,6 +5378,26 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all):
                 section_header("SEGURANÇA"),
                 pin_switch,
             ], spacing=12, tight=True)),
+
+            card(ft.Column(controls=[
+                section_header("BACKUP DOS MEUS DADOS"),
+                ft.Text("Seus dados ficam só neste aparelho. Exporte uma cópia para "
+                        "guardar fora do app ou levar para outro aparelho.",
+                        size=11, color=TEXT_SECONDARY),
+                ft.FilledButton(
+                    "Exportar meus dados",
+                    icon="download",
+                    on_click=_exportar_dados,
+                    style=ft.ButtonStyle(bgcolor=ACCENT_DARK),
+                ),
+                ft.OutlinedButton(
+                    "Importar meus dados",
+                    icon="upload",
+                    on_click=_importar_dados,
+                ),
+                ft.Text("O backup não inclui PIN nem código de recuperação.",
+                        size=10, color=TEXT_MUTED),
+            ], spacing=10, tight=True)),
 
             card(ft.Column(controls=[
                 section_header("GERENCIAMENTO DE DADOS"),
@@ -5538,6 +5956,15 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all):
             _item("↩️", "Travou por engano?",
                   "Toque em \"Remover\" na lista de escalas travadas — o período volta a seguir a escala atual."),
             _p("⚠️ Mudanças de escala feitas ANTES desta função não podem ser recuperadas automaticamente. Os horários do turno (entrada, saída, 残業) ainda valem para todos os meses; já o 時給 e os adicionais mensais têm marcos próprios no 📋 Histórico."),
+
+            # ── Backup dos dados (v2.62) ──────────────────────────────
+            _title("💾 Backup dos Meus Dados"),
+            _p("Seus dados ficam só neste aparelho (no navegador). Se limpar os dados do navegador, trocar de celular ou desinstalar o app, eles somem. Por isso, faça um backup de vez em quando em ⚙️ Config. → \"Backup dos Meus Dados\"."),
+            _item("1️⃣", "Exportar meus dados",
+                  "Toque em \"Exportar meus dados\" e depois em \"Copiar\". Cole o texto em um lugar seguro (anotações, e-mail para você mesmo). O texto contém seus valores de pagamento — não compartilhe."),
+            _item("2️⃣", "Importar meus dados",
+                  "Em outro aparelho (ou depois de apagar tudo), toque em \"Importar meus dados\", cole o texto e toque em \"Verificar\". O app mostra um resumo e só grava depois que você confirmar. Texto inválido ou cortado não altera nada."),
+            _p("⚠️ Importar SUBSTITUI os dados do aparelho. Exporte antes de importar em um aparelho que já tem dados. O PIN e o código de recuperação nunca entram no backup (segurança): se usava PIN, crie-o de novo em ⚙️ Config. depois de restaurar."),
 
             # ── Adicionais (Lei Trabalhista Japonesa) ────────────────
             _title("💴 Adicionais (Lei Trabalhista 労働基準法)"),

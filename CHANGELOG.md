@@ -22,6 +22,44 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.62.0] — 2026-12-07 — BACKUP DOS MEUS DADOS (EXPORTAR / IMPORTAR)
+
+### ✨ Adicionado
+
+- **⚙️ Config. → "Backup dos Meus Dados"**: botões **Exportar meus dados** e
+  **Importar meus dados**. O backup é um texto (JSON) que o usuário copia e
+  cola — sem FilePicker, que não funciona no PWA (mesmo motivo da importação
+  de CSV). Formato: `{app, schema: 1, exported_at, app_version, settings,
+  history, overrides, holidays, holidays_corp}` — as mesmas chaves do
+  inventário de storage (`holidays_corp` entra porque sem ele os feriados da
+  fábrica se perderiam; `holidays` é a chave legada `onion_holidays`).
+- **Importar**: valida o texto inteiro (app, schema, forma de cada seção, tipo
+  dos campos de configuração) ANTES de tocar em qualquer coisa; mostra um
+  resumo (meses de histórico, dias ajustados, feriados) e só grava depois da
+  confirmação "Substituir tudo". Texto vazio, cortado, adulterado ou de
+  formato mais novo é recusado e **não altera nada**.
+- Seção **💾 Backup dos Meus Dados** na Ajuda.
+- 27 testes novos (round-trip, arquivo truncado/adulterado, credencial
+  injetada, equivalência do cálculo do mês yen a yen, fixture no formato 2.61.1).
+
+### 🔒 Segurança
+
+- **O backup NUNCA inclui PIN nem código de recuperação** (`pin_enabled`,
+  `pin_salt`, `pin_hash`, `pin_recovery_*`) — exclusão definitiva, decisão do
+  Kame (plano §11.3). Também não leva o aceite legal (consentimento é de cada
+  aparelho). Ao importar, o PIN e o aceite **do aparelho de destino são
+  preservados**; um arquivo adulterado com `pin_hash` não cria PIN.
+
+### ⚠️ Observações
+
+- Nenhuma chave de storage mudou de nome, formato ou significado; o import
+  grava nas mesmas chaves, no mesmo formato, via `save_json`.
+- Gravação no `shared_preferences` continua "fire and forget" (falha
+  silenciosa, como em todo o app): por isso a validação completa vem antes e
+  a tela recomenda exportar o estado atual antes de substituir.
+
+---
+
 ## [Infra — Fase 2] — 2026-12-07 — PORTÃO AUTOMÁTICO (CI + DEPLOY)
 
 Sem mudança de comportamento, de cálculo ou de storage; `main.py` intocado.
