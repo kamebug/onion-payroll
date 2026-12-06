@@ -60,6 +60,19 @@
 
 ---
 
+## [Infra — Fase 6.2] — 2026-12-07 — ABA HOLERITE EM `tab_holerite.py`
+
+Sem mudança de versão do app (continua 2.62.0) e sem mudança de comportamento.
+
+- `build_holerite_tab` (~240 linhas) saiu do `main.py` para `tab_holerite.py`,
+  movida **sem alterar nenhuma linha** (assinatura e corpo idênticos). Cores e
+  helpers vêm de `ui_theme.py`; o cálculo, de `payroll_calc.py`.
+- `main.py` reexporta `build_holerite_tab`.
+- `deploy.ps1` copia `tab_holerite.py` e o inclui no `git add`.
+- `test_render.py`: teste de "sem globais do main" cobre todas as abas extraídas;
+  +1 teste de reexportação → 19.
+- `tools/comparar_ui.py`: APROVADA (árvore de controles idêntica).
+
 ## [Infra — Fase 6.1] — 2026-12-07 — ABA AJUDA EM `tab_ajuda.py`
 
 Sem mudança de versão do app (continua 2.62.0) e sem mudança de comportamento.
