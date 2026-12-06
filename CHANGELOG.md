@@ -60,6 +60,22 @@
 
 ---
 
+## [Infra — Fase 6.1] — 2026-12-07 — ABA AJUDA EM `tab_ajuda.py`
+
+Sem mudança de versão do app (continua 2.62.0) e sem mudança de comportamento.
+
+- `build_help_tab` (~490 linhas) saiu do `main.py` para `tab_ajuda.py`, corpo
+  movido sem reescrever. Únicas diferenças: a assinatura ganhou `app_version` e
+  `build_id` (antes globais do `main.py`) e as 2 ocorrências no corpo usam esses
+  parâmetros. As cores vêm de `ui_theme.py`.
+- `main.py` mantém `build_help_tab(page, state, refresh_all)` como wrapper que
+  repassa `APP_VERSION` e `BUILD_ID`; o `deploy.ps1` continua reescrevendo o
+  `BUILD_ID` no `main.py` como antes.
+- `deploy.ps1` copia `tab_ajuda.py` e o inclui no `git add`.
+- `test_render.py`: +2 testes (versão/build chegam à Ajuda; o módulo não usa
+  globais do `main.py`) → 18.
+- `tools/comparar_ui.py`: APROVADA (árvore de controles idêntica).
+
 ## [Infra — Fase 6.0] — 2026-12-07 — BASE VISUAL EM `ui_theme.py`
 
 Sem mudança de versão do app (continua 2.62.0) e sem mudança de comportamento.
