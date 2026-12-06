@@ -29,7 +29,7 @@ Esses problemas têm teste permanente — rodam toda vez que `test_main.py`
 | Alternado Mensal não existia (só semanal) | `TestAlternadoMensal.*` — nova função `generate_alternating_monthly_calendar()`, reaproveitando `generate_4x2_calendar()` para o padrão de folga 4×2 | 2.15 |
 | Direito a Yukyu não era calculado (usuário controlava manualmente) | `TestYukyu.*` — nova função `calcular_yukyu()`, pesquisada na Lei Trabalhista Japonesa Art. 39/115 antes de implementar | 2.19 |
 
-**Total: 64 testes, cobrindo o motor de cálculo inteiro.**
+**Suíte automatizada em `test_main.py`, cobrindo o motor de cálculo inteiro** (a contagem não é mais registrada aqui; ela envelhece a cada versão).
 
 ---
 

@@ -22,6 +22,28 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [Infra — Fase 1] — 2026-12-07 — FONTE ÚNICA DE VERSÃO E DEPENDÊNCIA TRAVADA
+
+Sem mudança de comportamento, de cálculo ou de storage; versão do app
+continua **2.61.1** (registro corrigido, não é release nova).
+
+- `pyproject.toml` passa a ser a **única fonte** da versão (estava em
+  2.55.0; corrigido para 2.61.1). Bump é sempre nele primeiro.
+- `APP_VERSION` no `main.py` deixou de ser digitado: vem de `_version.py`
+  (gerado por `python check_version.py --gen`; o `deploy.ps1` gera e
+  confere antes do build e copia o arquivo para o `build_src`), com
+  fallback `"?"` se o arquivo faltar.
+- Novo `check_version.py`: falha se `pyproject.toml`, `_version.py`,
+  `main.py`, última entrada do CHANGELOG, `requirements.txt` ou o README
+  divergirem (inclui contagem de testes digitada à mão).
+- `requirements.txt` travado em `flet==0.85.3`, igual ao `pyproject.toml`.
+- README e `PROBLEMAS_RECORRENTES.md`: contagem de testes atual virou
+  texto sem número.
+- `docs/version.json` (gerado pelo `flet build`) ainda mostra 2.55.0 até o
+  próximo deploy; não é lido pelo app.
+
+---
+
 ## [2.61.1] — 2026-07-22 — AJUDA: MUDANÇA DE ESCALA
 
 ### 📝 Documentação (só texto, sem mudança de comportamento)
