@@ -10,7 +10,7 @@ Calcula automaticamente salário base, hora extra, adicional noturno e trabalho 
 
 ## ✨ Funcionalidades
 
-- **100% offline e privado** — nenhum dado sai do dispositivo
+- **Privado por padrão** — seus dados (calendário, histórico, configurações) ficam só no dispositivo; sem conta, sem servidor. As únicas saídas de dados são as estatísticas de acesso do Google Analytics (só depois do seu aceite) e o formulário opcional de relato (Formspree) — veja *Privacidade*
 - **Persistência confiável** — dados sobrevivem ao fechar o navegador (via `shared_preferences`)
 - **Quatro tipos de ciclo de trabalho:**
   - 🔄 **4×2** — 4 dias trabalho + 2 folga (padrão fábricas com turno fixo). **Grupo A/B/C**: selecione seu grupo, depois digite a data — aquele dia vira o 1º dia de trabalho DESSE grupo. Trocar de grupo depois, sem mexer na data, ajusta o calendário sozinho (relação de 2 dias entre turmas, validada contra escala real da fábrica — nunca duas turmas de folga no mesmo dia)
@@ -42,7 +42,7 @@ Calcula automaticamente salário base, hora extra, adicional noturno e trabalho 
 - **Desconto configurável** — Média Histórica (automática) ou Fixo em ¥
 - **Diagnóstico de armazenamento** integrado em ⚙️ Config para suporte
 - **Build ID** no header — confirma se a versão está atualizada
-- **Google Analytics** — acompanhamento de acessos
+- **Google Analytics com consentimento** — estatísticas de acesso, carregadas **somente depois** de você aceitar o Aviso Legal
 - **Compartilhar o app** — QR code + link copiável + vídeo de apresentação (30s) na aba ❓ Ajuda, pra indicar pra colegas
 - **Interface bilíngue nos botões de status** — português como texto principal, japonês como legenda (pra localizar a rubrica no holerite real)
 - **Direito a Yukyu calculado automaticamente** — a partir da Data de Admissão, segue a progressão da Lei Trabalhista Japonesa (Art. 39: 6m=10, 1a6m=11 ... 6a6m+=20 dias), com expiração de 2 anos (Art. 115) e desconto automático a cada dia marcado como Yukyu no calendário
@@ -251,7 +251,7 @@ Onion Payroll/
 
 Os valores exibidos são estimativas baseadas nas configurações inseridas por você. Este aplicativo NÃO substitui o holerite oficial emitido pela empresa e não é elaborado por advogado, contador ou despachante trabalhista. Consulte o RH ou um profissional qualificado para esclarecimentos oficiais sobre sua remuneração.
 
-O app é gratuito, sem fins lucrativos, 100% offline, e fornecido "como está", sem garantias — o desenvolvedor não se responsabiliza por decisões tomadas com base nos valores calculados.
+O app é gratuito, sem fins lucrativos e fornecido "como está", sem garantias — o desenvolvedor não se responsabiliza por decisões tomadas com base nos valores calculados.
 
 **Tela de aceite no primeiro uso:** antes de abrir o app pela primeira vez, esse aviso aparece por completo com botões "Aceitar e Continuar" / "Recusar". Recusar mostra só a logo, sem acesso ao app — recarregar a página dá uma nova chance. A escolha de aceitar fica salva (com data e hora), não pergunta de novo depois disso. O critério de aceite é exclusivamente esse clique — não há inferência a partir de dados já registrados.
 
@@ -262,8 +262,9 @@ O app é gratuito, sem fins lucrativos, 100% offline, e fornecido "como está", 
 ## 🔒 Privacidade
 
 - ✅ Sem conta, sem servidor, sem nuvem
-- ✅ 100% offline após primeiro carregamento
-- ✅ Dados ficam no dispositivo do usuário, persistidos via `shared_preferences`
+- ✅ Seus dados (calendário, histórico, configurações) ficam no dispositivo do usuário, persistidos via `shared_preferences`; o app não envia seus valores, horários nem holerites para lugar nenhum
+- 📊 **Google Analytics**: coleta estatísticas de acesso (páginas acessadas, tipo de aparelho e navegador, localização aproximada). O script **só é carregado depois que o usuário aceita o Aviso Legal** (versão que declara o Analytics); antes do aceite, nada é enviado ao Google. Quem aceitou uma versão anterior do aviso vê o novo uma vez. "Apagar Todos os Dados Locais" também remove o sinal de consentimento
+- 📨 O formulário **Relatar Problema** (`feedback.html`) é opcional e envia o que o usuário escrever ao serviço externo **Formspree**
 
 ---
 

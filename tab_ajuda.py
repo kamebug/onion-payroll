@@ -451,9 +451,10 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                   "Pede o PIN atual antes de desligar — evita que qualquer pessoa com acesso ao app desative a proteção sem saber o PIN."),
 
             _title("🔒 Privacidade e Dados"),
-            _p("✅ 100% offline — nenhum dado sai do seu dispositivo."),
-            _p("✅ Tudo salvo localmente via localStorage do navegador."),
-            _p("✅ Sem conta, sem servidor, sem nuvem."),
+            _p("✅ Seus dados (calendário, histórico, configurações) ficam só no seu dispositivo, no localStorage do navegador."),
+            _p("✅ Sem conta, sem servidor, sem nuvem: o app não envia os seus valores, horários nem holerites para lugar nenhum."),
+            _p("📊 Google Analytics: depois que você aceita o Aviso Legal, o app coleta estatísticas de acesso (páginas acessadas, tipo de aparelho e navegador, localização aproximada). Antes do aceite, nada é enviado ao Google."),
+            _p("📨 O formulário \"Relatar Problema\" é opcional e envia o que você escrever ao serviço externo Formspree."),
             _p("⚠️  Limpar dados do navegador apaga o histórico do app."),
             _p("💡 Use ⚙️ Config. → Apagar Dados para reset completo."),
 
@@ -469,7 +470,7 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                         "é elaborado por advogado, contador ou despachante "
                         "trabalhista. Consulte o RH ou um profissional "
                         "qualificado para esclarecimentos oficiais.\n\n"
-                        "O app é gratuito, sem fins lucrativos, 100% offline, e "
+                        "O app é gratuito, sem fins lucrativos e "
                         "fornecido \"como está\", sem garantias — o desenvolvedor "
                         "não se responsabiliza por decisões tomadas com base nos "
                         "valores calculados.",

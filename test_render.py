@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 31
+TESTES_ESPERADOS = 40
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -367,7 +367,8 @@ def _salvo(page):
 
 def _settings_legado():
     """Aparelho da 2.62.0 com PIN e código de recuperação em SHA-256."""
-    return {**M.DEFAULT_SETTINGS, "disclaimer_accepted": True, "jikyuu": 1590, "group": "A",
+    return {**M.DEFAULT_SETTINGS, "disclaimer_accepted": True,
+            "disclaimer_version": M.DISCLAIMER_VERSAO, "jikyuu": 1590, "group": "A",
             "pin_enabled": True,
             "pin_salt": "sal-fake-1", "pin_hash": M.hash_pin("4821", "sal-fake-1"),
             "pin_recovery_method": "code",
@@ -579,6 +580,143 @@ class TestFundoDosModais(unittest.TestCase):
         page, _, campos = _abrir_tela_de_bloqueio(_settings_legado())
         next(c for c in campos if getattr(c, "text", None) == "Esqueci o PIN").on_click(None)
         self.assertEqual(page.overlay[0].bgcolor, "#CC000000")
+
+
+def _abrir_aviso(settings):
+    """Abre o app com `settings` já salvos; devolve (page, controles da tela)."""
+    M._mem_cache.clear()
+    page = _pagina_com_prefs(settings)
+    asyncio.run(M.main(page))
+    raiz = [c for chamada in page.add.call_args_list for c in chamada.args]
+    return page, [n for r in raiz for n in _percorrer_tudo(r)]
+
+
+def _botao(controles, rotulo):
+    return next((c for c in controles if getattr(c, "text", None) == rotulo), None)
+
+
+def _sem_aceite():
+    return {**M.DEFAULT_SETTINGS}
+
+
+def _aceite_antigo():
+    """Aparelho da 2.63.x: aceitou o aviso ANTES de existir versão/Analytics."""
+    return {**M.DEFAULT_SETTINGS, "disclaimer_accepted": True,
+            "disclaimer_accepted_at": "2026-01-01T00:00:00"}
+
+
+class TestAvisoLegalEConsentimentoAnalytics(unittest.TestCase):
+    """Fase 8: o GA só é liberado (chave de consentimento gravada) após o aceite."""
+
+    def test_aparelho_novo_ve_o_aviso_e_nada_e_gravado_antes_do_aceite(self):
+        page, ctrl = _abrir_aviso(_sem_aceite())
+        self.assertIsNotNone(_botao(ctrl, "Aceitar e Continuar"))
+        self.assertFalse(page.clean.called)
+        _drenar(page)
+        self.assertNotIn(M.GA_CONSENT_KEY, page.shared_preferences.dados)
+
+    def test_recusar_nao_libera_o_analytics(self):
+        page, ctrl = _abrir_aviso(_sem_aceite())
+        _botao(ctrl, "Recusar").on_click(None)
+        _drenar(page)
+        self.assertNotIn(M.GA_CONSENT_KEY, page.shared_preferences.dados)
+        self.assertFalse(json.loads(page.shared_preferences.dados[M.KEY_SETTINGS]).get("disclaimer_accepted"))
+
+    def test_aceitar_grava_versao_e_libera_o_analytics(self):
+        page, ctrl = _abrir_aviso(_sem_aceite())
+        _botao(ctrl, "Aceitar e Continuar").on_click(None)
+        _drenar(page)
+        self.assertTrue(page.clean.called)
+        self.assertEqual(page.shared_preferences.dados[M.GA_CONSENT_KEY], M.GA_CONSENT_VALOR)
+        salvo = _salvo(page)
+        self.assertTrue(salvo["disclaimer_accepted"])
+        self.assertEqual(salvo["disclaimer_version"], M.DISCLAIMER_VERSAO)
+
+    def test_aceite_antigo_reapresenta_o_aviso_uma_vez_sem_inferir_consentimento(self):
+        page, ctrl = _abrir_aviso(_aceite_antigo())
+        self.assertIsNotNone(_botao(ctrl, "Aceitar e Continuar"))      # reapresentado
+        self.assertFalse(page.clean.called)                           # app não abriu
+        _drenar(page)
+        self.assertNotIn(M.GA_CONSENT_KEY, page.shared_preferences.dados)   # nada inferido
+        _botao(ctrl, "Aceitar e Continuar").on_click(None)
+        _drenar(page)
+        salvo = _salvo(page)
+        self.assertEqual(salvo["disclaimer_version"], M.DISCLAIMER_VERSAO)
+        # "uma vez": na abertura seguinte entra direto
+        page2, ctrl2 = _abrir_aviso(salvo)
+        self.assertIsNone(_botao(ctrl2, "Aceitar e Continuar"))
+        self.assertTrue(page2.clean.called or page2.add.called)
+
+    def test_aceite_vigente_entra_direto_e_religa_o_sinal(self):
+        vigente = {**M.DEFAULT_SETTINGS, "disclaimer_accepted": True,
+                   "disclaimer_version": M.DISCLAIMER_VERSAO}
+        page, ctrl = _abrir_aviso(vigente)
+        self.assertIsNone(_botao(ctrl, "Aceitar e Continuar"))
+        _drenar(page)
+        self.assertEqual(page.shared_preferences.dados[M.GA_CONSENT_KEY], M.GA_CONSENT_VALOR)
+
+    def test_apagar_todos_os_dados_remove_o_sinal_do_analytics(self):
+        st = montar_estado()
+        page = _pagina_com_prefs({})
+        page.shared_preferences.dados[M.GA_CONSENT_KEY] = M.GA_CONSENT_VALOR
+        raiz = M.build_settings_tab(page, st, MagicMock())
+        _botao(list(_percorrer_tudo(raiz)), "Apagar Todos os Dados Locais").on_click(None)
+        painel = [n for item in page.overlay for n in _percorrer_tudo(item)]
+        _botao(painel, "Apagar Tudo").on_click(None)
+        _drenar(page)
+        self.assertNotIn(M.GA_CONSENT_KEY, page.shared_preferences.dados)
+
+
+class TestResetarTudoNaTelaDeBloqueio(unittest.TestCase):
+    def test_resetar_tudo_do_esqueci_o_pin_remove_o_sinal_do_analytics(self):
+        page, _, campos = _abrir_tela_de_bloqueio(_settings_legado())
+        page.shared_preferences.dados[M.GA_CONSENT_KEY] = M.GA_CONSENT_VALOR
+        next(c for c in campos if getattr(c, "text", None) == "Esqueci o PIN").on_click(None)
+        def _painel():
+            return [n for item in page.overlay for n in _percorrer_tudo(item)]
+        if _botao(_painel(), "Apagar Tudo e Reiniciar") is None:   # método "code": pede o código antes
+            _botao(_painel(), "🗑️ Resetar Tudo").on_click(None)
+        _botao(_painel(), "Apagar Tudo e Reiniciar").on_click(None)
+        _drenar(page)
+        self.assertNotIn(M.GA_CONSENT_KEY, page.shared_preferences.dados)
+
+
+class TestGaNoDeployEmTextos(unittest.TestCase):
+    """O index.html (injetado pelo deploy.ps1) não pode carregar o GA sem consentimento,
+    e os textos de privacidade não podem prometer o que deixou de ser verdade."""
+
+    def _ler(self, arq):
+        with open(arq, encoding="utf-8") as f:
+            return f.read()
+
+    def test_deploy_so_carrega_o_ga_apos_o_sinal_de_consentimento(self):
+        import re
+        d = self._ler("deploy.ps1")
+        # nenhuma tag <script src=...googletagmanager...> estática: só criada via JS
+        self.assertIsNone(re.search(r'<script[^>]*src="https://www.googletagmanager', d))
+        self.assertEqual(d.count("googletagmanager.com/gtag/js"), 1)
+        self.assertIn("s.src = 'https://www.googletagmanager.com/gtag/js", d)
+        # a chave e o valor lidos pelo JS são os mesmos que o app grava
+        self.assertIn("var CHAVE = 'flutter." + M.GA_CONSENT_KEY + "';", d)
+        self.assertIn("var VALOR = '" + M.GA_CONSENT_VALOR + "';", d)
+        # o here-string expansível do PowerShell não pode conter crase nem cifrão
+        ini = d.index('$headInjection = @"')
+        bloco = d[ini + len('$headInjection = @"'):d.index('"@', ini)]
+        self.assertNotIn("`", bloco)
+        self.assertNotIn("$", bloco)
+
+    def test_textos_de_privacidade_dizem_a_mesma_coisa(self):
+        import re
+        arquivos = ("main.py", "tab_ajuda.py", "README.md", "feedback.html")
+        for arq in arquivos:
+            txt = self._ler(arq)
+            with self.subTest(arquivo=arq):
+                self.assertNotIn("100% offline", txt)
+                self.assertIsNone(re.search(r"nenhum dado sai do( seu)? dispositivo", txt))
+                self.assertIn("Google Analytics", txt)
+                self.assertIn("Formspree", txt)
+        # o aviso legal do app diz que antes do aceite nada vai ao Google
+        self.assertIn("Antes de aceitar, nada é enviado ao Google", self._ler("main.py"))
 
 
 class TestBackupInterface(unittest.TestCase):

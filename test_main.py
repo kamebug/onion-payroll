@@ -2423,6 +2423,60 @@ class TestPinFioNaInterface(unittest.TestCase):
             self.assertNotIn(campo, exportado)
 
 
+# ─────────────────────────────────────────────
+#  AVISO LEGAL COM VERSÃO + CONSENTIMENTO DO ANALYTICS (Fase 8, v2.64.0)
+# ─────────────────────────────────────────────
+
+disclaimer_vigente = FUNCS["disclaimer_vigente"]
+DISCLAIMER_VERSAO = FUNCS["DISCLAIMER_VERSAO"]
+
+
+class TestDisclaimerVigente(unittest.TestCase):
+    def test_sem_aceite_nao_vale(self):
+        self.assertFalse(disclaimer_vigente({}))
+        self.assertFalse(disclaimer_vigente({"disclaimer_accepted": False}))
+        self.assertFalse(disclaimer_vigente({"disclaimer_accepted": False, "disclaimer_version": 2}))
+
+    def test_aceite_antigo_sem_versao_nao_cobre_o_analytics(self):
+        """Quem aceitou antes da Fase 8 vê o aviso novo uma vez (mudança de termos)."""
+        self.assertFalse(disclaimer_vigente({"disclaimer_accepted": True}))
+        self.assertFalse(disclaimer_vigente({"disclaimer_accepted": True, "disclaimer_version": 1}))
+
+    def test_aceite_na_versao_atual_vale(self):
+        self.assertTrue(disclaimer_vigente({"disclaimer_accepted": True,
+                                            "disclaimer_version": DISCLAIMER_VERSAO}))
+        self.assertTrue(disclaimer_vigente({"disclaimer_accepted": True,
+                                            "disclaimer_version": DISCLAIMER_VERSAO + 1}))
+
+    def test_versao_invalida_nunca_vale(self):
+        for v in (None, "2", 2.0, True, [2], {}):
+            with self.subTest(v=v):
+                self.assertFalse(disclaimer_vigente({"disclaimer_accepted": True,
+                                                      "disclaimer_version": v}))
+
+    def test_versao_do_aviso_e_do_consentimento_andam_juntas(self):
+        self.assertEqual(FUNCS["GA_CONSENT_VALOR"], f"v{DISCLAIMER_VERSAO}")
+
+
+class TestBackupNaoLevaOAceite(unittest.TestCase):
+    def test_disclaimer_version_e_campo_local_e_nunca_exportado(self):
+        self.assertIn("disclaimer_version", BACKUP_CAMPOS_LOCAIS)
+        st = {**DEFAULTS_BACKUP, "disclaimer_accepted": True, "disclaimer_version": 2}
+        e = _estado_2_61_1()
+        texto = backup_exportar(st, e["history"], e["overrides"], {}, e["holidays_corp"],
+                                "2026-12-07T00:00:00", "2.64.0")
+        self.assertNotIn("disclaimer_version", json.loads(texto)["settings"])
+
+    def test_importar_backup_nao_concede_nem_remove_o_aceite_do_aparelho(self):
+        ok, _, dados, _ = backup_validar(_exportar(_estado_2_61_1()), DEFAULTS_BACKUP)
+        destino = {**DEFAULTS_BACKUP, "disclaimer_accepted": True, "disclaimer_version": 2}
+        novo = backup_montar_estado(dados, destino, DEFAULTS_BACKUP)
+        self.assertEqual(novo["settings"]["disclaimer_version"], 2)
+        sem_aceite = backup_montar_estado(dados, {**DEFAULTS_BACKUP}, DEFAULTS_BACKUP)
+        self.assertNotIn("disclaimer_version", sem_aceite["settings"])
+        self.assertFalse(disclaimer_vigente(sem_aceite["settings"]))
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("ONION PAYROLL — SUITE DE TESTES AUTOMATIZADOS")
