@@ -2009,7 +2009,7 @@ BG_SURFACE     = "#2A2A2A"   # Inputs e superfícies
 
 # ACENTOS — Petronas Cyan
 ACCENT         = "#00D2C6"   # Destaque principal
-BUILD_ID       = "2610301026"   # atualizado automaticamente pelo deploy.ps1
+BUILD_ID       = "2612070514"   # atualizado automaticamente pelo deploy.ps1
 # Versão: fonte única é o pyproject.toml. `_version.py` é gerado por
 # `python check_version.py --gen` (deploy.ps1 faz isso). NUNCA digitar aqui.
 try:
