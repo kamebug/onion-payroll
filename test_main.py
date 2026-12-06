@@ -20,37 +20,12 @@ from datetime import date
 
 
 def carregar_funcoes_de_calculo():
-    """Extrai e executa apenas as funções de cálculo do main.py,
-    sem precisar do Flet instalado."""
-    with open("main.py", encoding="utf-8") as f:
-        src = f.read()
+    """Importa o motor de cálculo puro (payroll_calc.py, Fase 5).
 
-    start = src.find("\ndef shisha_gofuuu")
-    end = src.find("\ndef show_modal")
-    if start < 0 or end < 0:
-        raise RuntimeError(
-            "Não foi possível localizar o bloco de funções de cálculo "
-            "em main.py. As funções podem ter sido renomeadas."
-        )
-
-    # Fase 5 (transição): o mesmo bloco existe no main.py E em payroll_calc.py.
-    # ONION_CALC_SOURCE=module carrega o módulo novo; o padrão continua sendo
-    # a fatia do main.py. A suíte precisa passar nos dois antes de o bloco
-    # sair do main.py (commit seguinte).
-    if os.environ.get("ONION_CALC_SOURCE") == "module":
-        return dict(vars(importlib.import_module("payroll_calc")))
-
-    namespace = {
-        "date": date,
-        "datetime": __import__("datetime").datetime,
-        "timedelta": __import__("datetime").timedelta,
-        "Optional": __import__("typing").Optional,
-        "math": __import__("math"),
-        "calendar": __import__("calendar"),
-        "json": __import__("json"),   # Fase 3: funções de backup usam json
-    }
-    exec(src[start:end], namespace)
-    return namespace
+    Antes da Fase 5 o bloco era fatiado do main.py e executado com exec();
+    agora é um módulo normal, sem dependência de Flet. Devolve o namespace
+    do módulo como dicionário (mesma interface usada por FUNCS[...])."""
+    return dict(vars(importlib.import_module("payroll_calc")))
 
 
 FUNCS = carregar_funcoes_de_calculo()

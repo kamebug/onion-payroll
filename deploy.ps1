@@ -46,6 +46,7 @@ Write-Host "Criando pasta limpa..." -ForegroundColor Yellow
 New-Item -ItemType Directory -Path "$ROOT\build_src" -Force | Out-Null
 Copy-Item "$ROOT\main.py"          "$ROOT\build_src\"
 Copy-Item "$ROOT\_version.py"      "$ROOT\build_src\"
+Copy-Item "$ROOT\payroll_calc.py"  "$ROOT\build_src\"
 Copy-Item "$ROOT\requirements.txt" "$ROOT\build_src\"
 Copy-Item "$ROOT\pyproject.toml"   "$ROOT\build_src\"
 Copy-Item "$ROOT\assets"           "$ROOT\build_src\assets" -Recurse -Force
@@ -296,7 +297,7 @@ Write-Host ""
 $MSG = Read-Host "Mensagem do commit (Enter = Deploy $BUILD_ID)"
 if ([string]::IsNullOrWhiteSpace($MSG)) { $MSG = "Deploy $BUILD_ID" }
 
-git add docs\ main.py _version.py feedback.html compartilhar.html qr-app.png logo-loading.gif holidays.json feriados-empresa.csv
+git add docs\ main.py payroll_calc.py _version.py feedback.html compartilhar.html qr-app.png logo-loading.gif holidays.json feriados-empresa.csv
 git commit -m $MSG
 git push
 
