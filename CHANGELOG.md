@@ -22,6 +22,20 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.63.1] — 2026-12-07 — FUNDO ESCURO NOS MODAIS DE PIN
+
+### 🐛 Corrigido
+
+- Os modais **Criar PIN**, **Desativar Bloqueio** (aba Config) e **Esqueci o PIN**
+  (tela de bloqueio) apareciam sem escurecer o fundo: usavam `#000000CC`, mas o
+  Flet lê cores como `#AARRGGBB`, então o valor tinha transparência total. Agora
+  usam `#CC000000`, igual aos demais modais do app. Bug antigo (já existia desde
+  o commit que criou o bloqueio por PIN); não tem relação com a v2.63.0.
+- Teste novo trava a regressão: nenhum `bgcolor` pode usar preto com alpha no
+  fim, e os 3 modais de PIN são abertos e conferidos.
+- Fora de escopo, anotado: a sombra do `show_modal` usa `#00000088` (também
+  transparente); não foi alterada para não mudar o visual além do pedido.
+
 ## [2.63.0] — 2026-12-07 — PIN: MIGRAÇÃO SILENCIOSA PARA PBKDF2
 
 ### 🔒 Segurança

@@ -13,6 +13,7 @@ Uso:  python tools/comparar_ui.py --base <commit>      (exit 0 = equivalentes)
 """
 import argparse
 import copy
+import re
 import subprocess
 import sys
 import types
@@ -27,13 +28,43 @@ NOVO = T.M
 
 
 def carregar_baseline(ref: str):
-    src = subprocess.run(["git", "show", f"{ref}:main.py"], cwd=ROOT,
-                         capture_output=True, check=True).stdout.decode("utf-8")
-    mod = types.ModuleType("main_baseline")
-    mod.__file__ = "main_baseline.py"
-    sys.modules["main_baseline"] = mod
-    exec(compile(src.replace("\r\n", "\n"), "main_baseline.py", "exec"), mod.__dict__)
+    """Carrega o main.py do commit `ref` COM TODOS os módulos locais daquele commit
+    (payroll_calc, ui_theme, tab_*.py, ...). Sem isso, o baseline importaria os
+    módulos do disco (versão nova) e a comparação seria dele consigo mesmo."""
+    import tempfile
+    nomes = subprocess.run(["git", "ls-tree", "--name-only", ref], cwd=ROOT,
+                           capture_output=True, check=True).stdout.decode().split()
+    pys = [n for n in nomes if n.endswith(".py") and "/" not in n]
+    tmp = Path(tempfile.mkdtemp(prefix="baseline_ui_"))
+    for n in pys:
+        dados = subprocess.run(["git", "show", f"{ref}:{n}"], cwd=ROOT,
+                               capture_output=True, check=True).stdout
+        (tmp / n).write_bytes(dados.replace(bytes([13, 10]), bytes([10])))
+    locais = {Path(n).stem for n in pys}
+    guardados = {k: sys.modules.pop(k) for k in list(sys.modules) if k in locais}
+    sys.path.insert(0, str(tmp))
+    try:
+        src = (tmp / "main.py").read_text(encoding="utf-8")
+        mod = types.ModuleType("main_baseline")
+        mod.__file__ = str(tmp / "main.py")
+        sys.modules["main_baseline"] = mod
+        exec(compile(src, str(tmp / "main.py"), "exec"), mod.__dict__)
+    finally:
+        sys.path.remove(str(tmp))
+        for k in list(sys.modules):          # descarta os módulos do baseline...
+            if k in locais:
+                del sys.modules[k]
+        sys.modules.update(guardados)        # ...e devolve os módulos novos
     return mod
+
+
+def _set_scale(mod, valor):
+    """Ajusta a escala no lado certo: `set_scale` do ui_theme (Fase 6.0+) ou o
+    global SCALE do main.py (commits anteriores à 6.0)."""
+    if hasattr(mod, "set_scale"):
+        mod.set_scale(valor)
+    else:
+        mod.SCALE = valor
 
 
 def _fn(f):
@@ -47,7 +78,10 @@ def _fn(f):
 
 def dump(o, vistos=None):
     vistos = vistos if vistos is not None else set()
-    if isinstance(o, (str, int, float, bool, type(None), bytes)):
+    if isinstance(o, str):
+        # horários gerados na hora (ex.: exported_at do backup) não são diferença real
+        return re.sub(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}", "<agora>", o)
+    if isinstance(o, (int, float, bool, type(None), bytes)):
         return o
     if isinstance(o, (list, tuple)):
         return [dump(x, vistos) for x in o]
@@ -169,6 +203,7 @@ def _executar_handler_espiado(mod, fn, st, page, idx, attr, chamadas):
     raiz = getattr(mod, fn)(page, st, T.MagicMock())
     _, ordem = _coletar_handlers(raiz)
     resultados = [_disparar(getattr(ordem[idx], attr))]
+    aberto = dump(page.overlay)     # overlay logo após o clique (antes de fechar)
     disparados = set()
     for _nivel in range(2):
         pendentes = []
@@ -181,7 +216,7 @@ def _executar_handler_espiado(mod, fn, st, page, idx, attr, chamadas):
                     pendentes.append((_nivel, i, at, ctrls[i]))
         for nivel, i, at, c in pendentes:
             resultados.append((f"dialogo{nivel}.{i}.{at}", _disparar(getattr(c, at))))
-    return (resultados, chamadas,
+    return (resultados, chamadas, aberto,
             _norm(repr(page.method_calls)),
             dump(page.overlay), dump(st),
             _norm(repr(sorted((k, repr(v)) for k, v in mod._mem_cache.items()))))
@@ -220,24 +255,20 @@ def main():
 
     # 2. escala
     for esc in (1.0, 1.4, 1.8):
-        base.SCALE = esc
-        sc = getattr(NOVO, "set_scale", None)
-        if sc is None:
-            NOVO.SCALE = esc
-        else:
-            sc(esc)
+        _set_scale(base, esc)
+        _set_scale(NOVO, esc)
         for v in (1, 7, 9, 10, 13, 16, 22, 100):
             if base.scaled(v) != NOVO.scaled(v):
                 erros.append(f"scaled({v}) com escala {esc}: {base.scaled(v)} != {NOVO.scaled(v)}")
-    base.SCALE = 1.0
-    NOVO.set_scale(1.0) if hasattr(NOVO, "set_scale") else setattr(NOVO, "SCALE", 1.0)
+    _set_scale(base, 1.0)
+    _set_scale(NOVO, 1.0)
     print("[2/5] ESCALA:   scaled() igual em 3 escalas x 8 valores")
 
     # 3. helpers de layout
     n = 0
     for esc in (1.0, 1.8):
-        base.SCALE = esc
-        NOVO.set_scale(esc) if hasattr(NOVO, "set_scale") else setattr(NOVO, "SCALE", esc)
+        _set_scale(base, esc)
+        _set_scale(NOVO, esc)
         for chamada in (lambda m: m.card(T.FakeControl("x")), lambda m: m.card(T.FakeControl("x"), 4, 2),
                         lambda m: m.divider(), lambda m: m.yen(123456), lambda m: m.yen(0),
                         lambda m: m.section_header("Titulo")):
@@ -245,8 +276,8 @@ def main():
             d = primeira_diferenca(dump(chamada(base)), dump(chamada(NOVO)))
             if d:
                 erros.append(f"helper: {d}")
-    base.SCALE = 1.0
-    NOVO.set_scale(1.0) if hasattr(NOVO, "set_scale") else setattr(NOVO, "SCALE", 1.0)
+    _set_scale(base, 1.0)
+    _set_scale(NOVO, 1.0)
     print(f"[3/5] HELPERS:  {n} chamadas comparadas")
 
     # 4. abas inteiras
@@ -258,8 +289,8 @@ def main():
             cache = copy.deepcopy(NOVO._mem_cache)
             for nome_aba, fn in T.ABAS:
                 for mod in (base, NOVO):
-                    mod.SCALE = esc
-                NOVO.set_scale(esc) if hasattr(NOVO, "set_scale") else None
+                    _set_scale(mod, esc)
+                _set_scale(NOVO, esc)
                 res = []
                 for mod in (base, NOVO):
                     st = preparar(mod, estado, cache)
@@ -268,7 +299,7 @@ def main():
                 d = primeira_diferenca(res[0], res[1])
                 if d:
                     erros.append(f"aba {nome_aba} / cenario {nome_cen} / escala {esc}: {d}")
-    NOVO.set_scale(1.0) if hasattr(NOVO, "set_scale") else None
+    _set_scale(NOVO, 1.0)
     print(f"[4/5] ABAS:     {total} construcoes comparadas (6 abas x cenarios x 2 escalas)")
 
     # 5. handlers (cliques/alterações) de cada aba
@@ -300,7 +331,7 @@ def main():
     print()
     if erros:
         print(f"COMPARACAO: REPROVADA ({len(erros)} divergencia(s))")
-        for e in erros[:20]:
+        for e in erros:
             print("  -", e)
         return 1
     print("COMPARACAO: APROVADA - baseline e novo geram a mesma interface")

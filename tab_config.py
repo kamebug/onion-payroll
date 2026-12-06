@@ -1237,7 +1237,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         ov = ft.Container(
             content=ft.Row([panel], alignment=ft.MainAxisAlignment.CENTER),
             alignment=ft.Alignment(0, 0),
-            bgcolor="#000000CC", expand=True,
+            bgcolor="#CC000000", expand=True,
         )
         ov_ref[0] = ov
         page.overlay.append(ov)
@@ -1290,7 +1290,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         ov = ft.Container(
             content=ft.Row([panel], alignment=ft.MainAxisAlignment.CENTER),
             alignment=ft.Alignment(0, 0),
-            bgcolor="#000000CC", expand=True,
+            bgcolor="#CC000000", expand=True,
         )
         ov_ref[0] = ov
         page.overlay.append(ov)
