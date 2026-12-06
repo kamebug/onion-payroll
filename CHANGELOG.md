@@ -36,9 +36,11 @@ Versão do app continua **2.61.1**.
   todo push e PR (Python 3.11, sem instalar Flet).
 - `deploy.ps1` roda o mesmo `run_checks.py` antes do build e aborta em
   qualquer falha.
-- **Proteção de branch na `main`: NÃO ativada por este PR** (é configuração
-  do GitHub, decisão §11.2 do plano). O `deploy.ps1` ainda faz `git push`
-  direto na `main`; com a proteção ativa esse push será recusado.
+- **Proteção de branch na `main`: NÃO ativada, por decisão do Kame em
+  2026-12-07** (revisão do §11.2 do plano; Settings → Branches e Rulesets
+  verificados vazios). O workflow "Testes" é informativo e não bloqueia
+  merge/push; o bloqueio efetivo é o `run_checks.py` no `deploy.ps1`, que
+  continua empurrando direto na `main`.
 
 ---
 
