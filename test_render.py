@@ -281,10 +281,13 @@ class TestAbaAjudaModulo(unittest.TestCase):
         self.assertTrue(any(u and u.endswith("feedback.html?build=" + M.BUILD_ID) for u in urls))
 
     def test_modulos_de_aba_nao_dependem_de_globais_do_main(self):
-        """Cada tab_*.py só pode usar flet, ui_theme, payroll_calc e seus parâmetros."""
+        """Cada tab_*.py só pode usar flet, stdlib, ui_theme, payroll_calc e seus parâmetros."""
         import ast
         import builtins
-        for arquivo in ("tab_ajuda.py", "tab_holerite.py"):
+        import glob
+        arquivos = sorted(glob.glob("tab_*.py"))
+        self.assertGreaterEqual(len(arquivos), 2)
+        for arquivo in arquivos:
             with self.subTest(arquivo=arquivo):
                 with open(arquivo, encoding="utf-8") as f:
                     arv = ast.parse(f.read())

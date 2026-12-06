@@ -39,7 +39,10 @@ def carregar_baseline(ref: str):
 def _fn(f):
     c = f.__code__
     consts = tuple(x for x in c.co_consts if isinstance(x, (str, int, float, bool, type(None))))
-    return ("fn", f.__name__, c.co_names, consts, c.co_argcount)
+    # co_names fica de fora de proposito: dependencias injetadas por parametro
+    # (Fase 6) viram variaveis livres/locais em vez de globais. O comportamento
+    # delas e comparado pelo nivel 5 (handlers).
+    return ("fn", f.__name__, consts, c.co_argcount)
 
 
 def dump(o, vistos=None):
@@ -92,6 +95,98 @@ def preparar(mod, state, cache):
     return copy.deepcopy(state)
 
 
+import asyncio
+import inspect
+import re
+
+
+def _coletar_handlers(raiz):
+    """(indice, atributo) de cada handler callable, em ordem determinística."""
+    achados, vistos, ordem = [], set(), []
+
+    def visita(o):
+        if id(o) in vistos:
+            return
+        if isinstance(o, T.FakeControl):
+            vistos.add(id(o))
+            ordem.append(o)
+            for k, v in sorted(vars(o).items()):
+                visita(v)
+        elif isinstance(o, (list, tuple)):
+            for x in o:
+                visita(x)
+        elif isinstance(o, dict):
+            for k in sorted(o, key=str):
+                visita(o[k])
+    visita(raiz)
+    for i, c in enumerate(ordem):
+        for k, v in sorted(vars(c).items()):
+            if k.startswith("on_") and callable(v):
+                achados.append((i, k))
+    return achados, ordem
+
+
+def _norm(txt):
+    txt = re.sub(r"0x[0-9a-fA-F]+", "0x?", txt)
+    return re.sub(r"id='[0-9]+'", "id='?'", txt)
+
+
+def _disparar(h):
+    ev = T.MagicMock()
+    try:
+        r = h(ev)
+        if inspect.iscoroutine(r):
+            r.close()
+            r = "<coroutine>"
+        return ("ok", r if isinstance(r, (str, int, float, bool, type(None))) else type(r).__name__)
+    except Exception as e:                                    # noqa: BLE001
+        return ("exc", type(e).__name__, str(e)[:120])
+
+
+def _executar_handler(mod, fn, estado, cache, idx, attr):
+    """Reconstrói a aba do zero, dispara UM handler e, em seguida, os handlers dos
+    diálogos/overlays que ele abriu (até 2 níveis). Devolve tudo que foi observado."""
+    st = preparar(mod, estado, cache)
+    page = T.pagina_falsa()
+    # Espiona o storage: cada chamada (nome + argumentos) entra na comparação.
+    chamadas, originais = [], {}
+    for nome_f in ("save_json", "load_json", "remove_storage"):
+        if hasattr(mod, nome_f):
+            originais[nome_f] = getattr(mod, nome_f)
+
+            def espiao(*a, _n=nome_f, **k):
+                chamadas.append((_n, dump(a[1:]), dump(k)))
+                return originais[_n](*a, **k)
+            setattr(mod, nome_f, espiao)
+    try:
+        return _executar_handler_espiado(mod, fn, st, page, idx, attr, chamadas)
+    finally:
+        for nome_f, f in originais.items():
+            setattr(mod, nome_f, f)
+
+
+def _executar_handler_espiado(mod, fn, st, page, idx, attr, chamadas):
+    raiz = getattr(mod, fn)(page, st, T.MagicMock())
+    _, ordem = _coletar_handlers(raiz)
+    resultados = [_disparar(getattr(ordem[idx], attr))]
+    disparados = set()
+    for _nivel in range(2):
+        pendentes = []
+        for item in list(page.overlay):
+            hs, ctrls = _coletar_handlers(item)
+            for i, at in hs:
+                chave = (id(ctrls[i]), at)
+                if chave not in disparados:
+                    disparados.add(chave)
+                    pendentes.append((_nivel, i, at, ctrls[i]))
+        for nivel, i, at, c in pendentes:
+            resultados.append((f"dialogo{nivel}.{i}.{at}", _disparar(getattr(c, at))))
+    return (resultados, chamadas,
+            _norm(repr(page.method_calls)),
+            dump(page.overlay), dump(st),
+            _norm(repr(sorted((k, repr(v)) for k, v in mod._mem_cache.items()))))
+
+
 CENARIOS = []
 
 
@@ -121,7 +216,7 @@ def main():
     for k in cores:
         if getattr(NOVO, k, None) != getattr(base, k):
             erros.append(f"constante {k}: {getattr(NOVO, k, None)!r} != {getattr(base, k)!r}")
-    print(f"[1/4] CORES:    {len(cores)} constantes de cor comparadas")
+    print(f"[1/5] CORES:    {len(cores)} constantes de cor comparadas")
 
     # 2. escala
     for esc in (1.0, 1.4, 1.8):
@@ -136,7 +231,7 @@ def main():
                 erros.append(f"scaled({v}) com escala {esc}: {base.scaled(v)} != {NOVO.scaled(v)}")
     base.SCALE = 1.0
     NOVO.set_scale(1.0) if hasattr(NOVO, "set_scale") else setattr(NOVO, "SCALE", 1.0)
-    print("[2/4] ESCALA:   scaled() igual em 3 escalas x 8 valores")
+    print("[2/5] ESCALA:   scaled() igual em 3 escalas x 8 valores")
 
     # 3. helpers de layout
     n = 0
@@ -152,7 +247,7 @@ def main():
                 erros.append(f"helper: {d}")
     base.SCALE = 1.0
     NOVO.set_scale(1.0) if hasattr(NOVO, "set_scale") else setattr(NOVO, "SCALE", 1.0)
-    print(f"[3/4] HELPERS:  {n} chamadas comparadas")
+    print(f"[3/5] HELPERS:  {n} chamadas comparadas")
 
     # 4. abas inteiras
     total = 0
@@ -174,7 +269,33 @@ def main():
                 if d:
                     erros.append(f"aba {nome_aba} / cenario {nome_cen} / escala {esc}: {d}")
     NOVO.set_scale(1.0) if hasattr(NOVO, "set_scale") else None
-    print(f"[4/4] ABAS:     {total} construcoes comparadas (6 abas x cenarios x 2 escalas)")
+    print(f"[4/5] ABAS:     {total} construcoes comparadas (6 abas x cenarios x 2 escalas)")
+
+    # 5. handlers (cliques/alterações) de cada aba
+    n_h = 0
+    for nome_cen, cfg, vazio in montar_cenarios()[:2] + montar_cenarios()[10:11]:
+        estado = T.montar_estado(vazio=vazio, **cfg)
+        cache = copy.deepcopy(NOVO._mem_cache)
+        for nome_aba, fn in T.ABAS:
+            base._mem_cache.clear()
+            base._mem_cache.update(copy.deepcopy(cache))
+            raiz_b = getattr(base, fn)(T.pagina_falsa(), copy.deepcopy(estado), T.MagicMock())
+            hs_b, _ = _coletar_handlers(raiz_b)
+            NOVO._mem_cache.clear()
+            NOVO._mem_cache.update(copy.deepcopy(cache))
+            raiz_n = getattr(NOVO, fn)(T.pagina_falsa(), copy.deepcopy(estado), T.MagicMock())
+            hs_n, _ = _coletar_handlers(raiz_n)
+            if hs_b != hs_n:
+                erros.append(f"handlers: conjunto difere em {nome_aba}/{nome_cen}")
+                continue
+            for idx, attr in hs_b:
+                n_h += 1
+                rb = _executar_handler(base, fn, estado, cache, idx, attr)
+                rn = _executar_handler(NOVO, fn, estado, cache, idx, attr)
+                if rb != rn:
+                    d = primeira_diferenca(dump(rb), dump(rn))
+                    erros.append(f"handler {nome_aba}/{nome_cen} #{idx}.{attr}: {d}")
+    print(f"[5/5] HANDLERS: {n_h} handlers disparados nos dois lados e comparados")
 
     print()
     if erros:

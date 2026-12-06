@@ -60,6 +60,28 @@
 
 ---
 
+## [Infra — Fase 6.3 a 6.6] — 2026-12-07 — ABAS RESTANTES EM `tab_*.py`
+
+Sem mudança de versão do app (continua 2.62.0) e sem mudança de comportamento.
+Fecha a Fase 6: `main.py` passa de ~4.600 para ~1.100 linhas (boot, storage,
+navegação e `main()`).
+
+- `build_history_tab` → `tab_historico.py`, `build_holidays_tab` → `tab_feriados.py`,
+  `build_calendar_tab` → `tab_calendario.py`, `build_settings_tab` → `tab_config.py`.
+  Cada corpo foi movido **sem alterar nenhuma linha**.
+- O que as abas usam e mora no `main.py` (`save_json`, `load_json`, `remove_storage`,
+  `_mem_cache`, `KEY_*`, `DEFAULT_SETTINGS`, `JP_HOLIDAY_NAMES_BUILTIN`,
+  `fetch_feriados_empresa`, `_ValueHolder`, `APP_VERSION`) entra por parâmetro
+  keyword-only **com o mesmo nome**; um wrapper em cada `build_*_tab` do `main.py`
+  repassa os objetos reais. A camada de storage **não foi movida** (decisão do plano).
+- `deploy.ps1` copia e inclui no `git add` os 4 novos arquivos (e `run_checks.py` confere).
+- `test_render.py`: o teste de "sem globais do `main.py`" passou a cobrir todo `tab_*.py`.
+- `tools/comparar_ui.py`: novo nível 5 — dispara os 1.368 handlers das abas (e os botões
+  dos diálogos que abrem) nos dois lados e compara exceções, chamadas ao storage,
+  `page`, overlay, `state` e cache. Validado com mutações: 12 de 12 chamadas ativas de
+  `save_json`/`remove_storage` mutadas foram detectadas (as que sobreviveram eram
+  código morto: `_remove_day` do Feriados e `_save()` do Config nunca são chamadas).
+
 ## [Infra — Fase 6.2] — 2026-12-07 — ABA HOLERITE EM `tab_holerite.py`
 
 Sem mudança de versão do app (continua 2.62.0) e sem mudança de comportamento.
