@@ -20,7 +20,10 @@ from payroll_calc import (
     backup_validar,
     calcular_yukyu,
     cycle_cfg_from_settings,
-    hash_pin,
+    pin_definir,
+    pin_remover,
+    pin_verificar,
+    recuperacao_definir,
     normalize_date,
     normalize_hhmm,
     parse_e_mesclar_feriados_corp_csv,
@@ -1127,17 +1130,17 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
 
         def _finalizar(recovery_method: str, recovery_code: str = None):
             salt = secrets.token_hex(16)
-            settings["pin_salt"] = salt
-            settings["pin_hash"] = hash_pin(pin_confirmado[0], salt)
+            pin_definir(settings, pin_confirmado[0], salt)   # PBKDF2 (Fase 7)
             settings["pin_enabled"] = True
             settings["pin_recovery_method"] = recovery_method   # "code" ou "wipe"
             if recovery_code:
                 code_salt = secrets.token_hex(16)
-                settings["pin_recovery_salt"] = code_salt
-                settings["pin_recovery_hash"] = hash_pin(recovery_code, code_salt)
+                recuperacao_definir(settings, recovery_code, code_salt)
             else:
                 settings.pop("pin_recovery_salt", None)
                 settings.pop("pin_recovery_hash", None)
+                settings.pop("pin_recovery_algo", None)
+                settings.pop("pin_recovery_iter", None)
             save_json(page, KEY_SETTINGS, settings)
             _fechar_overlay_pin(ov_ref[0])
 
@@ -1261,14 +1264,12 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
 
         def _confirmar(_=None):
             digitado = (pin_f.value or "").strip()
-            salt = settings.get("pin_salt", "")
-            if hash_pin(digitado, salt) != settings.get("pin_hash", ""):
+            if not pin_verificar(settings, digitado):
                 erro_txt.value = "PIN incorreto."
                 erro_txt.update()
                 return
             settings["pin_enabled"] = False
-            settings.pop("pin_hash", None)
-            settings.pop("pin_salt", None)
+            pin_remover(settings)
             save_json(page, KEY_SETTINGS, settings)
             _fechar_overlay_pin(ov_ref[0])
 

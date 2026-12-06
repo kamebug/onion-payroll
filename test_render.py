@@ -17,6 +17,7 @@ de deploy: este teste reduz a classe de erro, não a elimina.
 USO:   python test_render.py        (rodado também por run_checks.py)
 """
 import copy
+import asyncio
 import importlib
 import json
 import os
@@ -31,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 19
+TESTES_ESPERADOS = 28
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -312,6 +313,243 @@ class TestAbaAjudaModulo(unittest.TestCase):
         import tab_holerite
         self.assertIs(M.build_holerite_tab, tab_holerite.build_holerite_tab)
 
+
+
+def _percorrer_tudo(c):
+    """Como `percorrer`, mas também desce nos filhos passados como argumento
+    posicional (ex.: ft.Row([painel]))."""
+    yield c
+    for ch in getattr(c, "controls", None) or []:
+        yield from _percorrer_tudo(ch)
+    ct = getattr(c, "content", None)
+    if ct is not None and not isinstance(ct, str):
+        yield from _percorrer_tudo(ct)
+    for a in getattr(c, "args", None) or ():
+        for x in (a if isinstance(a, (list, tuple)) else [a]):
+            if isinstance(x, FakeControl):
+                yield from _percorrer_tudo(x)
+
+
+class _PrefsFalsas:
+    """shared_preferences em memória (mesma interface async que o app usa)."""
+    def __init__(self, dados):
+        self.dados = dict(dados)
+
+    async def get(self, chave):
+        return self.dados.get(chave)
+
+    async def set(self, chave, valor):
+        self.dados[chave] = valor
+
+    async def remove(self, chave):
+        self.dados.pop(chave, None)
+
+
+def _pagina_com_prefs(settings):
+    page = pagina_falsa()
+    page.window_width = 400
+    page.shared_preferences = _PrefsFalsas({M.KEY_SETTINGS: json.dumps(settings)})
+    pendentes = []
+    page.run_task = lambda fn, *a, **k: pendentes.append((fn, a, k))
+    page._pendentes = pendentes
+    return page
+
+
+def _drenar(page):
+    while page._pendentes:
+        fn, a, k = page._pendentes.pop(0)
+        asyncio.run(fn(*a, **k))
+
+
+def _salvo(page):
+    return json.loads(page.shared_preferences.dados[M.KEY_SETTINGS])
+
+
+def _settings_legado():
+    """Aparelho da 2.62.0 com PIN e código de recuperação em SHA-256."""
+    return {**M.DEFAULT_SETTINGS, "disclaimer_accepted": True, "jikyuu": 1590, "group": "A",
+            "pin_enabled": True,
+            "pin_salt": "sal-fake-1", "pin_hash": M.hash_pin("4821", "sal-fake-1"),
+            "pin_recovery_method": "code",
+            "pin_recovery_salt": "sal-fake-2",
+            "pin_recovery_hash": M.hash_pin("12345678", "sal-fake-2")}
+
+
+def _abrir_tela_de_bloqueio(settings):
+    M._mem_cache.clear()
+    page = _pagina_com_prefs(settings)
+    asyncio.run(M.main(page))
+    raiz = [c for chamada in page.add.call_args_list for c in chamada.args]
+    campos = [n for r in raiz for n in percorrer(r)]
+    pin_f = next(c for c in campos if getattr(c, "label", None) == "Digite seu PIN")
+    return page, pin_f, campos
+
+
+class TestTelaDeBloqueioMigracao(unittest.TestCase):
+    """Fase 7: dirige o main() real (Flet falso) pela tela de PIN."""
+
+    def test_pin_errado_nao_entra_e_nao_grava_nada(self):
+        page, pin_f, _ = _abrir_tela_de_bloqueio(_settings_legado())
+        antes = _salvo(page)
+        pin_f.value = "0000"
+        pin_f.on_submit(None)
+        _drenar(page)
+        self.assertFalse(page.clean.called)
+        self.assertEqual(_salvo(page), antes)
+
+    def test_pin_certo_entra_e_migra_so_os_campos_do_pin(self):
+        original = _settings_legado()
+        page, pin_f, _ = _abrir_tela_de_bloqueio(original)
+        pin_f.value = "4821"
+        pin_f.on_submit(None)
+        _drenar(page)
+        self.assertTrue(page.clean.called)                      # entrou no app
+        salvo = _salvo(page)
+        self.assertEqual(salvo["pin_algo"], "pbkdf2")
+        self.assertEqual(salvo["pin_iter"], M.PIN_PBKDF2_ITERACOES)
+        self.assertEqual(salvo["pin_salt"], original["pin_salt"])
+        self.assertNotEqual(salvo["pin_hash"], original["pin_hash"])
+        # o restante do dicionário permaneceu igual (inclusive a recuperação antiga)
+        pin_campos = {"pin_hash", "pin_algo", "pin_iter"}
+        for k in set(salvo) | set(original):
+            if k not in pin_campos:
+                self.assertEqual(salvo.get(k), original.get(k), k)
+
+    def test_segunda_abertura_usa_o_formato_novo(self):
+        page, pin_f, _ = _abrir_tela_de_bloqueio(_settings_legado())
+        pin_f.value = "4821"
+        pin_f.on_submit(None)
+        _drenar(page)
+        migrado = _salvo(page)
+        # reabre o app com o que foi gravado
+        page2, pin2, _ = _abrir_tela_de_bloqueio(migrado)
+        pin2.value = "4822"
+        pin2.on_submit(None)
+        self.assertFalse(page2.clean.called)
+        pin2.value = "4821"
+        pin2.on_submit(None)
+        self.assertTrue(page2.clean.called)
+        _drenar(page2)
+        self.assertEqual(_salvo(page2)["pin_hash"], migrado["pin_hash"])   # não regravou
+
+    def test_codigo_de_recuperacao_antigo_entra_e_migra(self):
+        original = _settings_legado()
+        page, _, campos = _abrir_tela_de_bloqueio(original)
+        esqueci = next(c for c in campos if getattr(c, "text", None) == "Esqueci o PIN")
+        esqueci.on_click(None)
+        painel = [n for item in page.overlay for n in _percorrer_tudo(item)]
+        codigo_f = next(c for c in painel if str(getattr(c, "label", "")).startswith("Digite seu código"))
+        confirmar = next(c for c in painel if getattr(c, "text", None) == "Confirmar")
+        codigo_f.value = "00000000"
+        confirmar.on_click(None)
+        self.assertFalse(page.clean.called)
+        codigo_f.value = "12345678"
+        confirmar.on_click(None)
+        _drenar(page)
+        self.assertTrue(page.clean.called)
+        salvo = _salvo(page)
+        self.assertEqual(salvo["pin_recovery_algo"], "pbkdf2")
+        self.assertEqual(salvo["pin_recovery_salt"], original["pin_recovery_salt"])
+        self.assertEqual(salvo["pin_hash"], original["pin_hash"])   # o PIN não foi tocado
+
+
+def _construir_config_com_pin(settings_extra):
+    """Aba Config com um aparelho cujo settings tem os campos de PIN dados."""
+    st = montar_estado(**settings_extra)
+    page = _pagina_com_prefs({})
+    raiz = M.build_settings_tab(page, st, MagicMock())
+    chave = next(c for c in percorrer(raiz)
+                 if getattr(c, "on_change", None) is not None
+                 and getattr(c.on_change, "__name__", "") == "_on_pin_switch_change")
+    return page, st, chave
+
+
+def _overlay_todos(page):
+    return [n for item in page.overlay for n in _percorrer_tudo(item)]
+
+
+def _mudar_switch(chave, valor):
+    ev = MagicMock()
+    ev.control.value = valor
+    chave.on_change(ev)
+
+
+class TestConfigCriarEDesativarPin(unittest.TestCase):
+    """Fase 7: fluxos da aba Config (criar PIN novo / desativar) usando PBKDF2."""
+
+    def test_criar_pin_com_codigo_grava_tudo_em_pbkdf2(self):
+        page, st, sw = _construir_config_com_pin({})
+        _mudar_switch(sw, True)
+        campos = _overlay_todos(page)
+        pin1 = next(c for c in campos if str(getattr(c, "label", "")).startswith("Digite um PIN"))
+        pin2 = next(c for c in campos if getattr(c, "label", None) == "Confirme o PIN")
+        pin1.value = pin2.value = "7359"
+        next(c for c in campos if getattr(c, "text", None) == "Continuar").on_click(None)
+        campos = _overlay_todos(page)
+        next(c for c in campos if str(getattr(c, "text", "")).startswith("📝 Código")).on_click(None)
+        campos = _overlay_todos(page)
+        codigo = next(c.value for c in campos
+                      if isinstance(getattr(c, "value", None), str) and len(c.value) == 8 and c.value.isdigit())
+        next(c for c in campos if str(getattr(c, "label", "")).startswith("Já salvei")).value = True
+        next(c for c in campos if getattr(c, "text", None) == "Confirmar").on_click(None)
+        _drenar(page)
+        salvo = _salvo(page)
+        self.assertTrue(salvo["pin_enabled"])
+        self.assertEqual((salvo["pin_algo"], salvo["pin_recovery_algo"]), ("pbkdf2", "pbkdf2"))
+        self.assertEqual(salvo["pin_iter"], M.PIN_PBKDF2_ITERACOES)
+        self.assertTrue(M.pin_verificar(salvo, "7359"))
+        self.assertFalse(M.pin_verificar(salvo, "7358"))
+        self.assertTrue(M.recuperacao_verificar(salvo, codigo))
+        self.assertNotIn(M.hash_pin("7359", salvo["pin_salt"]), salvo.values())   # nada em SHA-256
+
+    def test_criar_pin_com_resetar_tudo_nao_deixa_resto_de_recuperacao(self):
+        page, st, sw = _construir_config_com_pin(
+            {"pin_recovery_salt": "velho", "pin_recovery_hash": "velho",
+             "pin_recovery_algo": "pbkdf2", "pin_recovery_iter": 5})
+        _mudar_switch(sw, True)
+        campos = _overlay_todos(page)
+        pin1 = next(c for c in campos if str(getattr(c, "label", "")).startswith("Digite um PIN"))
+        pin2 = next(c for c in campos if getattr(c, "label", None) == "Confirme o PIN")
+        pin1.value = pin2.value = "1357"
+        next(c for c in campos if getattr(c, "text", None) == "Continuar").on_click(None)
+        next(c for c in _overlay_todos(page)
+             if str(getattr(c, "text", "")).startswith("🗑️ Resetar")).on_click(None)
+        _drenar(page)
+        salvo = _salvo(page)
+        self.assertTrue(M.pin_verificar(salvo, "1357"))
+        for k in ("pin_recovery_salt", "pin_recovery_hash", "pin_recovery_algo", "pin_recovery_iter"):
+            self.assertNotIn(k, salvo)
+
+    def _desativar(self, extra, digitado):
+        page, st, sw = _construir_config_com_pin(extra)
+        _mudar_switch(sw, False)
+        campos = _overlay_todos(page)
+        next(c for c in campos if getattr(c, "label", None) == "Digite o PIN atual").value = digitado
+        next(c for c in campos if getattr(c, "text", None) == "Confirmar").on_click(None)
+        _drenar(page)
+        return page, st
+
+    def test_desativar_com_pin_certo_pbkdf2_limpa_os_campos(self):
+        extra = {"pin_enabled": True}
+        M.pin_definir(extra, "7359", "salt-x")
+        page, st = self._desativar(extra, "7359")
+        self.assertFalse(st["settings"]["pin_enabled"])
+        for k in ("pin_hash", "pin_salt", "pin_algo", "pin_iter"):
+            self.assertNotIn(k, st["settings"])
+        self.assertFalse(_salvo(page)["pin_enabled"])
+
+    def test_desativar_com_pin_errado_nao_muda_nada(self):
+        extra = {"pin_enabled": True}
+        M.pin_definir(extra, "7359", "salt-x")
+        page, st = self._desativar(extra, "0000")
+        self.assertTrue(st["settings"]["pin_enabled"])
+        self.assertTrue(M.pin_verificar(st["settings"], "7359"))
+
+    def test_desativar_aceita_pin_ainda_no_formato_antigo(self):
+        extra = {"pin_enabled": True, "pin_salt": "s", "pin_hash": M.hash_pin("4821", "s")}
+        page, st = self._desativar(extra, "4821")
+        self.assertFalse(st["settings"]["pin_enabled"])
+        self.assertNotIn("pin_hash", st["settings"])
 
 
 class TestBackupInterface(unittest.TestCase):

@@ -16,6 +16,7 @@ app publicado não inicia.
 """
 import calendar
 import hashlib
+import hmac
 import json
 import math
 from datetime import date, datetime, timedelta
@@ -185,6 +186,137 @@ def hash_pin(pin: str, salt: str) -> str:
     suficiente pra não deixar o PIN em texto puro no armazenamento
     local do navegador."""
     return hashlib.sha256(f"{salt}:{pin}".encode("utf-8")).hexdigest()
+
+
+# ─────────────────────────────────────────────
+#  PIN / CÓDIGO DE RECUPERAÇÃO — PBKDF2 (Fase 7, v2.63.0)
+#  Formato antigo: SHA-256 de "salt:pin" (hash_pin acima, mantido para
+#  VERIFICAR hashes antigos). Formato novo: PBKDF2-HMAC-SHA256 com o MESMO
+#  salt da instalação, marcado por `pin_algo` / `pin_recovery_algo` e com o
+#  nº de iterações guardado ao lado (`pin_iter` / `pin_recovery_iter`), para
+#  poder aumentá-lo no futuro sem invalidar hashes já gravados.
+#  Migração silenciosa: só acontece DEPOIS de o PIN/código ser conferido
+#  (nunca com PIN errado) e regrava apenas esses campos dentro de settings.
+# ─────────────────────────────────────────────
+
+PIN_ALGO_PBKDF2 = "pbkdf2"
+PIN_PBKDF2_ITERACOES = 100_000
+_PIN_ITER_MAX = 2_000_000   # teto: settings é editável localmente; evita travar o app
+
+
+def _pbkdf2_sha256_puro(senha: bytes, salt: bytes, iteracoes: int) -> bytes:
+    """PBKDF2-HMAC-SHA256 (1 bloco = 32 bytes) em Python puro. Reserva para
+    quando `hashlib.pbkdf2_hmac` não existe (build do Pyodide sem OpenSSL).
+    Produz exatamente a mesma saída — o teste compara com a hashlib."""
+    base = hmac.new(senha, digestmod=hashlib.sha256)
+    h = base.copy()
+    h.update(salt + b"\x00\x00\x00\x01")
+    u = h.digest()
+    t = int.from_bytes(u, "big")
+    for _ in range(iteracoes - 1):
+        h = base.copy()
+        h.update(u)
+        u = h.digest()
+        t ^= int.from_bytes(u, "big")
+    return t.to_bytes(32, "big")
+
+
+def hash_pin_pbkdf2(pin: str, salt: str, iteracoes: int = PIN_PBKDF2_ITERACOES) -> str:
+    """Hash PBKDF2-HMAC-SHA256 (hex) de um PIN/código com o salt da instalação."""
+    senha, sal = pin.encode("utf-8"), salt.encode("utf-8")
+    fn = getattr(hashlib, "pbkdf2_hmac", None)
+    if fn is not None:
+        return fn("sha256", senha, sal, int(iteracoes)).hex()
+    return _pbkdf2_sha256_puro(senha, sal, int(iteracoes)).hex()
+
+
+def _iter_valido(it) -> bool:
+    return isinstance(it, int) and not isinstance(it, bool) and 1 <= it <= _PIN_ITER_MAX
+
+
+def verificar_credencial(digitado: str, salt, hash_guardado, algo=None, iteracoes=None) -> bool:
+    """True se `digitado` confere com o hash guardado. `algo` ausente = formato
+    antigo (SHA-256). Algoritmo desconhecido ou iterações inválidas = False
+    (nunca levanta exceção)."""
+    try:
+        if not isinstance(hash_guardado, str) or not hash_guardado or not isinstance(salt, str):
+            return False
+        if algo == PIN_ALGO_PBKDF2:
+            if not _iter_valido(iteracoes):
+                return False
+            calc = hash_pin_pbkdf2(digitado, salt, iteracoes)
+        elif not algo:
+            calc = hash_pin(digitado, salt)
+        else:
+            return False
+        return hmac.compare_digest(calc, hash_guardado)
+    except Exception:
+        return False
+
+
+def pin_verificar(settings: dict, digitado: str) -> bool:
+    return verificar_credencial(digitado, settings.get("pin_salt", ""),
+                                settings.get("pin_hash", ""),
+                                settings.get("pin_algo"), settings.get("pin_iter"))
+
+
+def recuperacao_verificar(settings: dict, codigo: str) -> bool:
+    return verificar_credencial(codigo, settings.get("pin_recovery_salt", ""),
+                                settings.get("pin_recovery_hash", ""),
+                                settings.get("pin_recovery_algo"),
+                                settings.get("pin_recovery_iter"))
+
+
+def pin_definir(settings: dict, pin: str, salt: str) -> None:
+    """Grava um PIN NOVO já no formato PBKDF2 (só os campos do PIN)."""
+    settings["pin_salt"] = salt
+    settings["pin_hash"] = hash_pin_pbkdf2(pin, salt, PIN_PBKDF2_ITERACOES)
+    settings["pin_algo"] = PIN_ALGO_PBKDF2
+    settings["pin_iter"] = PIN_PBKDF2_ITERACOES
+
+
+def recuperacao_definir(settings: dict, codigo: str, salt: str) -> None:
+    settings["pin_recovery_salt"] = salt
+    settings["pin_recovery_hash"] = hash_pin_pbkdf2(codigo, salt, PIN_PBKDF2_ITERACOES)
+    settings["pin_recovery_algo"] = PIN_ALGO_PBKDF2
+    settings["pin_recovery_iter"] = PIN_PBKDF2_ITERACOES
+
+
+def pin_remover(settings: dict) -> None:
+    for k in ("pin_hash", "pin_salt", "pin_algo", "pin_iter"):
+        settings.pop(k, None)
+
+
+def pin_migrar_se_preciso(settings: dict, digitado: str) -> bool:
+    """CHAMAR SÓ DEPOIS de `pin_verificar` ter dado True. Se o hash ainda é do
+    formato antigo, regrava em PBKDF2 (mesmo salt). Devolve True se alterou
+    `settings` (quem chamou deve gravar). Nunca levanta exceção."""
+    try:
+        if settings.get("pin_algo") == PIN_ALGO_PBKDF2:
+            return False
+        salt = settings.get("pin_salt", "")
+        novo = hash_pin_pbkdf2(digitado, salt, PIN_PBKDF2_ITERACOES)
+        settings["pin_hash"] = novo
+        settings["pin_algo"] = PIN_ALGO_PBKDF2
+        settings["pin_iter"] = PIN_PBKDF2_ITERACOES
+        return True
+    except Exception:
+        return False
+
+
+def recuperacao_migrar_se_preciso(settings: dict, codigo: str) -> bool:
+    """Idem para o código de recuperação (chamar só após `recuperacao_verificar`)."""
+    try:
+        if settings.get("pin_recovery_algo") == PIN_ALGO_PBKDF2:
+            return False
+        salt = settings.get("pin_recovery_salt", "")
+        novo = hash_pin_pbkdf2(codigo, salt, PIN_PBKDF2_ITERACOES)
+        settings["pin_recovery_hash"] = novo
+        settings["pin_recovery_algo"] = PIN_ALGO_PBKDF2
+        settings["pin_recovery_iter"] = PIN_PBKDF2_ITERACOES
+        return True
+    except Exception:
+        return False
 
 
 def normalize_yyyymm(s: str) -> str:
@@ -1475,8 +1607,9 @@ BACKUP_SCHEMA = 1
 # 2026-12-06, definitiva — plano §11.3). pin_enabled sai junto: um arquivo
 # com pin_enabled=True e sem hash trancaria o usuário para fora.
 BACKUP_CREDENCIAIS = (
-    "pin_enabled", "pin_salt", "pin_hash",
+    "pin_enabled", "pin_salt", "pin_hash", "pin_algo", "pin_iter",
     "pin_recovery_method", "pin_recovery_salt", "pin_recovery_hash",
+    "pin_recovery_algo", "pin_recovery_iter",
 )
 # Campos que pertencem ao APARELHO, não aos dados: credenciais + aceite
 # legal (consentimento é de cada aparelho; nenhum consentimento é inferido

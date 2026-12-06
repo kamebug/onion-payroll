@@ -45,10 +45,18 @@ Padrão vem de `DEFAULT_SETTINGS` (~1671); o app faz `{**DEFAULT_SETTINGS, **sal
 `wage_round_mode`, `use_leader_addon`, `leader_addon_hours`,
 `seikaikin_threshold_pct`, `hire_date`.
 
-**Credenciais (sensíveis):** `pin_enabled`, `pin_salt`, `pin_hash`
-(`hash_pin` ~190: SHA-256 com salt), `pin_recovery_method` (`"code"`/`"wipe"`),
-`pin_recovery_salt`, `pin_recovery_hash`. Contador de tentativas do PIN
-**não é persistido** (só em memória, 5 tentativas por abertura).
+**Credenciais (sensíveis):** `pin_enabled`, `pin_salt`, `pin_hash`,
+`pin_algo`, `pin_iter`, `pin_recovery_method` (`"code"`/`"wipe"`),
+`pin_recovery_salt`, `pin_recovery_hash`, `pin_recovery_algo`,
+`pin_recovery_iter`. Desde a v2.63.0 (Fase 7) o hash novo é
+**PBKDF2-HMAC-SHA256** (`hash_pin_pbkdf2`, `pin_algo: "pbkdf2"`, iterações em
+`pin_iter`, mesmo salt). Sem `pin_algo` = formato antigo (SHA-256 de
+`salt:pin`, `hash_pin`), que continua sendo aceito e é regravado em PBKDF2
+na primeira entrada com PIN certo (idem para o código de recuperação, com
+`pin_recovery_algo`/`pin_recovery_iter`). Todos esses campos são "locais do
+aparelho": nunca entram no backup (`BACKUP_CREDENCIAIS`). Contador de
+tentativas do PIN **não é persistido** (só em memória, 5 tentativas por
+abertura).
 
 **Aceite legal:** `disclaimer_accepted` (bool), `disclaimer_accepted_at`
 (ISO). Não há campo de consentimento de Analytics hoje (relevante p/ Fase 8).

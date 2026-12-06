@@ -48,6 +48,10 @@ from payroll_calc import (
     parse_e_mesclar_feriados_corp_csv,
     desconto_real_para_mes,
     hash_pin,
+    pin_verificar,
+    pin_migrar_se_preciso,
+    recuperacao_verificar,
+    recuperacao_migrar_se_preciso,
     normalize_yyyymm,
     parse_hhmm,
     minutes_between,
@@ -82,6 +86,16 @@ from payroll_calc import (
     _backup_validar_feriados,
     backup_validar,
     backup_montar_estado,
+    PIN_ALGO_PBKDF2,
+    PIN_PBKDF2_ITERACOES,
+    _PIN_ITER_MAX,
+    _pbkdf2_sha256_puro,
+    hash_pin_pbkdf2,
+    _iter_valido,
+    verificar_credencial,
+    pin_definir,
+    recuperacao_definir,
+    pin_remover,
 )  # noqa: F401
 
 # ─────────────────────────────────────────────
@@ -858,8 +872,14 @@ async def main(page: ft.Page):
 
         def _tentar(_=None):
             digitado = (pin_f.value or "").strip()
-            salt = settings.get("pin_salt", "")
-            if hash_pin(digitado, salt) == settings.get("pin_hash", ""):
+            if pin_verificar(settings, digitado):
+                # Fase 7: PIN certo + hash no formato antigo -> regrava em PBKDF2
+                # (só os campos do PIN); falha aqui nunca impede a entrada.
+                if pin_migrar_se_preciso(settings, digitado):
+                    try:
+                        save_json(page, KEY_SETTINGS, settings)
+                    except Exception:
+                        pass
                 page.clean()
                 _iniciar_app()
                 return
@@ -910,8 +930,12 @@ async def main(page: ft.Page):
 
                 def _validar_codigo(_=None):
                     digitado = (codigo_f.value or "").strip()
-                    salt = settings.get("pin_recovery_salt", "")
-                    if hash_pin(digitado, salt) == settings.get("pin_recovery_hash", ""):
+                    if recuperacao_verificar(settings, digitado):
+                        if recuperacao_migrar_se_preciso(settings, digitado):
+                            try:
+                                save_json(page, KEY_SETTINGS, settings)
+                            except Exception:
+                                pass
                         _fechar()
                         page.clean()
                         _iniciar_app()

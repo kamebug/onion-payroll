@@ -22,6 +22,41 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.63.0] — 2026-12-07 — PIN: MIGRAÇÃO SILENCIOSA PARA PBKDF2
+
+### 🔒 Segurança
+
+- O PIN de 4 dígitos e o código de recuperação deixam de ser guardados como
+  SHA-256 simples (rápido de testar por força bruta se alguém extrair o
+  armazenamento do navegador) e passam a **PBKDF2-HMAC-SHA256 com 100.000
+  iterações** e o mesmo salt aleatório da instalação.
+- **Migração sem nenhuma ação do usuário:** quem já tem PIN continua entrando
+  com o mesmo PIN; na primeira entrada com o PIN **certo** o app regrava o
+  hash no formato novo (só os campos do PIN dentro de `settings`; nenhum outro
+  campo é tocado). Com PIN errado nada é gravado. Idem para o código de
+  recuperação, quando usado. Quem nunca mais abrir o app continua no formato
+  antigo, funcionando.
+- Novos campos em `settings`: `pin_algo`, `pin_iter`, `pin_recovery_algo`,
+  `pin_recovery_iter` (nº de iterações guardado junto ao hash, para poder
+  aumentá-lo no futuro). São "locais do aparelho": nunca vão para o backup.
+- A trava de 5 tentativas por abertura continua igual.
+- Se o ambiente não tiver `hashlib.pbkdf2_hmac` (build web sem OpenSSL), usa uma
+  implementação em Python puro com a mesma saída (testada contra a hashlib e o
+  vetor da RFC 7914).
+
+### ⚠️ Rollback
+
+- Uma versão **anterior à 2.63.0 não entende** o hash novo: depois que o PIN
+  migrou, voltar para a 2.62.0 faz o PIN (e o código de recuperação) não
+  conferirem; a única saída lá seria "Resetar Tudo". Por isso o backup (v2.62.0)
+  não é opcional antes de reverter esta versão.
+
+### 🧪 Testes
+
+- +17 em `test_main.py` (primitiva, migração, recuperação, PIN novo, backup) e
+  +9 em `test_render.py` (dirigem o `main()` real pela tela de PIN e a aba
+  Config: criar PIN, desativar, código de recuperação).
+
 ## [2.62.0] — 2026-12-07 — BACKUP DOS MEUS DADOS (EXPORTAR / IMPORTAR)
 
 ### ✨ Adicionado
