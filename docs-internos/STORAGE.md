@@ -59,7 +59,11 @@ tentativas do PIN **não é persistido** (só em memória, 5 tentativas por
 abertura).
 
 **Aceite legal:** `disclaimer_accepted` (bool), `disclaimer_accepted_at`
-(ISO). Não há campo de consentimento de Analytics hoje (relevante p/ Fase 8).
+(ISO), `disclaimer_version` (int; ausente = v1; vigente = `DISCLAIMER_VERSAO`).
+Os três são locais do aparelho (nunca exportados/importados).
+**Consentimento do Analytics:** chave `onion_analytics_consent` = `"v2"`
+(localStorage `flutter.onion_analytics_consent`), gravada no aceite vigente; o
+`index.html` só carrega o GA quando ela existe. Removida em "Apagar todos os dados".
 
 > Pendência para o Kame confirmar: esta lista foi montada de `DEFAULT_SETTINGS`
 > + atribuições diretas `settings["x"] =`. Campos gravados por padrões

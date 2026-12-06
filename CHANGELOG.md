@@ -22,6 +22,31 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.64.0] — 2026-12-07 — GOOGLE ANALYTICS SÓ COM CONSENTIMENTO
+
+### ✨ Novo
+
+- O Google Analytics agora só carrega **depois** que a pessoa aceita o Aviso Legal;
+  antes do aceite, nada é enviado ao Google. O aceite grava o sinal
+  `onion_analytics_consent` no aparelho e o `index.html` só cria o script do GA
+  quando esse sinal existe.
+- O Aviso Legal passou a ser versionado (`DISCLAIMER_VERSAO = 2`): quem aceitou a
+  versão anterior vê o aviso **uma única vez** para aceitar de novo. Nenhum
+  consentimento é presumido.
+- "Apagar todos os dados" também remove o sinal de consentimento.
+
+### 📝 Textos de privacidade
+
+- README, Ajuda/Privacidade, tela do Aviso Legal e feedback.html passam a dizer a
+  mesma coisa: os dados do usuário ficam no aparelho; o GA coleta só estatísticas de
+  acesso, após consentimento; o formulário de feedback (Formspree) é opcional e
+  externo. Removida a afirmação "100% offline".
+
+### 🔧 Interno
+
+- `disclaimer_version` é campo local do aparelho (não entra em backup).
+- Testes: 211 (test_main) e 40 (test_render).
+
 ## [2.63.1] — 2026-12-07 — FUNDO ESCURO NOS MODAIS DE PIN
 
 ### 🐛 Corrigido

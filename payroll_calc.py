@@ -319,6 +319,29 @@ def recuperacao_migrar_se_preciso(settings: dict, codigo: str) -> bool:
         return False
 
 
+# ─────────────────────────────────────────────
+#  AVISO LEGAL + CONSENTIMENTO DO ANALYTICS (Fase 8, v2.64.0)
+#  O Google Analytics só carrega DEPOIS do aceite. O aviso legal tem versão:
+#  quem aceitou uma versão antiga vê o aviso novo UMA vez (mudança de termos —
+#  nenhum consentimento é inferido). O app grava, ao aceitar, a chave abaixo no
+#  armazenamento do navegador (`flutter.<chave>`); o index.html (injetado pelo
+#  deploy.ps1) só carrega o GA se ela existir com este valor.
+# ─────────────────────────────────────────────
+
+DISCLAIMER_VERSAO = 2                     # 2 = aviso que declara o Google Analytics
+GA_CONSENT_KEY = "onion_analytics_consent"
+GA_CONSENT_VALOR = "v2"                   # = DISCLAIMER_VERSAO; muda junto com os termos
+
+
+def disclaimer_vigente(settings: dict) -> bool:
+    """True se o usuário já aceitou o aviso legal NA VERSÃO ATUAL. Aceite antigo
+    (sem `disclaimer_version`) vale como versão 1 e NÃO cobre o Analytics."""
+    if not settings.get("disclaimer_accepted"):
+        return False
+    v = settings.get("disclaimer_version", 1)
+    return isinstance(v, int) and not isinstance(v, bool) and v >= DISCLAIMER_VERSAO
+
+
 def normalize_yyyymm(s: str) -> str:
     """Converte entrada livre de mês para AAAA-MM, sem exigir hífen.
     202602 → 2026-02 | 2026/02 → 2026-02 | 2026.2 → 2026-02
@@ -1614,7 +1637,8 @@ BACKUP_CREDENCIAIS = (
 # Campos que pertencem ao APARELHO, não aos dados: credenciais + aceite
 # legal (consentimento é de cada aparelho; nenhum consentimento é inferido
 # de um arquivo). Saem do export e, no import, o valor LOCAL é preservado.
-BACKUP_CAMPOS_LOCAIS = BACKUP_CREDENCIAIS + ("disclaimer_accepted", "disclaimer_accepted_at")
+BACKUP_CAMPOS_LOCAIS = BACKUP_CREDENCIAIS + ("disclaimer_accepted", "disclaimer_accepted_at",
+                                              "disclaimer_version")
 _BACKUP_MAX_CHARS = 5_000_000
 
 

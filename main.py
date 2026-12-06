@@ -96,6 +96,10 @@ from payroll_calc import (
     pin_definir,
     recuperacao_definir,
     pin_remover,
+    DISCLAIMER_VERSAO,
+    GA_CONSENT_KEY,
+    GA_CONSENT_VALOR,
+    disclaimer_vigente,
 )  # noqa: F401
 
 # ─────────────────────────────────────────────
@@ -365,6 +369,24 @@ def save_json(page: ft.Page, key: str, value):
         try:
             if _has_shared_prefs(page):
                 await page.shared_preferences.set(key, serialized)
+        except Exception:
+            pass
+
+    try:
+        page.run_task(_persist)
+    except Exception:
+        pass
+
+
+def gravar_consentimento_ga(page: ft.Page):
+    """Grava no armazenamento do navegador o sinal que o index.html lê para
+    carregar o Google Analytics (chave `flutter.<GA_CONSENT_KEY>`, valor
+    GA_CONSENT_VALOR). Só é chamado DEPOIS do aceite do aviso legal vigente
+    (Fase 8). Se a gravação falhar, o GA simplesmente não carrega."""
+    async def _persist():
+        try:
+            if _has_shared_prefs(page):
+                await page.shared_preferences.set(GA_CONSENT_KEY, GA_CONSENT_VALOR)
         except Exception:
             pass
 
@@ -898,7 +920,7 @@ async def main(page: ft.Page):
 
         def _wipe_e_reiniciar():
             for k in (KEY_SETTINGS, KEY_HISTORY, KEY_OVERRIDES,
-                      KEY_HOLIDAYS, "onion_holidays_corp"):
+                      KEY_HOLIDAYS, "onion_holidays_corp", GA_CONSENT_KEY):
                 remove_storage(page, k)
             settings.clear()
             settings.update(DEFAULT_SETTINGS)
@@ -1049,15 +1071,21 @@ async def main(page: ft.Page):
     # "Clickwrap": só mostra 1 vez, salvo em settings. Recusar
     # bloqueia o app nesta sessão (recarregar a página = nova chance,
     # sem travar o usuário definitivamente sem saída).
-    if settings.get("disclaimer_accepted"):
+    # Fase 8: o aviso agora declara o Google Analytics e tem versão. Quem aceitou
+    # uma versão antiga vê o aviso novo UMA vez (mudança de termos); o GA só
+    # carrega depois do aceite da versão vigente (ver index.html / deploy.ps1).
+    if disclaimer_vigente(settings):
+        gravar_consentimento_ga(page)   # idempotente: religa o sinal se o navegador o perdeu
         _iniciar_app_com_pin()
         return
 
     def _aceitar_disclaimer(e):
         settings["disclaimer_accepted"] = True
         settings["disclaimer_accepted_at"] = datetime.now().isoformat(timespec="seconds")
+        settings["disclaimer_version"] = DISCLAIMER_VERSAO
         _mem_cache[KEY_SETTINGS] = settings
         save_json(page, KEY_SETTINGS, settings)
+        gravar_consentimento_ga(page)
         page.clean()
         _iniciar_app_com_pin()
 
@@ -1103,7 +1131,7 @@ async def main(page: ft.Page):
                     ft.Container(
                         bgcolor=BG_CARD, border_radius=12, padding=12,
                         content=ft.Column(spacing=5, controls=[
-                            ft.Text("⚠️ Aviso Legal", size=14, weight=ft.FontWeight.W_700, color=WARNING),
+                            ft.Text("⚠️ Aviso Legal e Privacidade", size=14, weight=ft.FontWeight.W_700, color=WARNING),
                             ft.Text(
                                 "Os valores exibidos são estimativas baseadas nas "
                                 "configurações inseridas por você. Este aplicativo "
@@ -1112,11 +1140,20 @@ async def main(page: ft.Page):
                                 "trabalhista. Consulte o departamento de RH ou um "
                                 "profissional qualificado para esclarecimentos oficiais "
                                 "sobre sua remuneração.\n\n"
-                                "O app é gratuito, sem fins lucrativos, 100% offline "
-                                "(nenhum dado sai do seu dispositivo) e fornecido "
+                                "O app é gratuito, sem fins lucrativos e fornecido "
                                 "\"como está\", sem garantias — o desenvolvedor não se "
                                 "responsabiliza por decisões tomadas com base nos "
-                                "valores calculados.",
+                                "valores calculados.\n\n"
+                                "🔒 Privacidade: seus dados (calendário, histórico, "
+                                "configurações) ficam só no seu dispositivo; o app não "
+                                "tem conta nem servidor. Ao aceitar, você concorda "
+                                "também com a coleta de estatísticas de acesso pelo "
+                                "Google Analytics (páginas acessadas, tipo de aparelho "
+                                "e navegador, localização aproximada) — nunca os "
+                                "valores, horários ou holerites que você digita. "
+                                "Antes de aceitar, nada é enviado ao Google. O "
+                                "formulário \"Relatar Problema\" é opcional e envia o "
+                                "que você escrever ao serviço externo Formspree.",
                                 size=12, color=TEXT_PRIMARY,
                             ),
                         ]),

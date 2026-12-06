@@ -15,6 +15,7 @@ import secrets
 import flet as ft
 
 from payroll_calc import (
+    GA_CONSENT_KEY,
     backup_exportar,
     backup_montar_estado,
     backup_validar,
@@ -1588,7 +1589,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             page.update()
         def _confirm(_=None):
             for k in (KEY_SETTINGS, KEY_HISTORY, KEY_OVERRIDES,
-                      KEY_HOLIDAYS, "onion_holidays_corp"):
+                      KEY_HOLIDAYS, "onion_holidays_corp", GA_CONSENT_KEY):
                 remove_storage(page, k)
             # Bug corrigido (v2.21): refresh_all() só atualiza
             # state["settings"] se _mem_cache tiver algo — depois de
