@@ -60,6 +60,24 @@
 
 ---
 
+## [Infra — Fase 5] — 2026-12-07 — MOTOR DE CÁLCULO EM `payroll_calc.py`
+
+Sem mudança de versão do app (continua 2.62.0) e sem mudança de comportamento.
+
+- O bloco de cálculo puro (43 nomes: `calculate_shift_pay`, `compute_monthly_forecast`,
+  geradores de ciclo, `calcular_yukyu`, funções de backup etc.) saiu do `main.py`
+  e foi **movido byte a byte** para `payroll_calc.py` (sem dependência de Flet).
+- `main.py` reexporta os mesmos nomes (`from payroll_calc import (...)`); o resto
+  do app não mudou.
+- `test_main.py` passou a **importar** `payroll_calc` em vez de fatiar o `main.py`
+  com `exec()`. Os 187 testes são os mesmos, intactos.
+- `deploy.ps1` copia `payroll_calc.py` para o build e o inclui no `git add`.
+- `run_checks.py` ganhou o passo 5/5: todo módulo local importado pelo `main.py`
+  precisa estar na lista de cópia do `deploy.ps1` (evita app quebrado só no navegador).
+- `test_render.py`: +1 teste (main reexporta os mesmos objetos) → 14.
+- `tools/comparar_calculo.py`: compara baseline × novo em 3 níveis (texto, bytecode
+  e ~10 mil chamadas numa grade de cenários). Resultado: APROVADA, 0 divergências.
+
 ## [Infra — Fase 4] — 2026-12-07 — HIGIENE: CORES DUPLICADAS + TESTE DE RENDERIZAÇÃO
 
 Sem mudança de comportamento, de cálculo ou de storage. Versão do app

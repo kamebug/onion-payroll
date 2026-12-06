@@ -10,7 +10,9 @@ Roda toda vez que main.py for alterado, para garantir que nenhuma
 regra de cálculo ou regra de negócio quebrou.
 """
 import unittest
+import os
 import sys
+import importlib
 import importlib.util
 import json
 import copy
@@ -18,30 +20,12 @@ from datetime import date
 
 
 def carregar_funcoes_de_calculo():
-    """Extrai e executa apenas as funções de cálculo do main.py,
-    sem precisar do Flet instalado."""
-    with open("main.py", encoding="utf-8") as f:
-        src = f.read()
+    """Importa o motor de cálculo puro (payroll_calc.py, Fase 5).
 
-    start = src.find("\ndef shisha_gofuuu")
-    end = src.find("\ndef show_modal")
-    if start < 0 or end < 0:
-        raise RuntimeError(
-            "Não foi possível localizar o bloco de funções de cálculo "
-            "em main.py. As funções podem ter sido renomeadas."
-        )
-
-    namespace = {
-        "date": date,
-        "datetime": __import__("datetime").datetime,
-        "timedelta": __import__("datetime").timedelta,
-        "Optional": __import__("typing").Optional,
-        "math": __import__("math"),
-        "calendar": __import__("calendar"),
-        "json": __import__("json"),   # Fase 3: funções de backup usam json
-    }
-    exec(src[start:end], namespace)
-    return namespace
+    Antes da Fase 5 o bloco era fatiado do main.py e executado com exec();
+    agora é um módulo normal, sem dependência de Flet. Devolve o namespace
+    do módulo como dicionário (mesma interface usada por FUNCS[...])."""
+    return dict(vars(importlib.import_module("payroll_calc")))
 
 
 FUNCS = carregar_funcoes_de_calculo()

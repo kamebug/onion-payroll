@@ -32,7 +32,7 @@ def _titulo(txt: str) -> None:
 
 
 def passo_testes() -> list[str]:
-    _titulo("1/4 Testes (test_main.py)")
+    _titulo("1/5 Testes (test_main.py)")
     try:
         esperado = int((ROOT / "tests_esperados.txt").read_text(encoding="utf-8").strip())
     except (OSError, ValueError) as e:
@@ -62,7 +62,7 @@ def passo_testes() -> list[str]:
 
 
 def passo_versao() -> list[str]:
-    _titulo("2/4 check_version.py")
+    _titulo("2/5 check_version.py")
     import check_version
     erros = check_version.check()
     if not erros:
@@ -71,7 +71,7 @@ def passo_versao() -> list[str]:
 
 
 def passo_compilar() -> list[str]:
-    _titulo("3/4 Compilacao dos .py da raiz")
+    _titulo("3/5 Compilacao dos .py da raiz")
     erros: list[str] = []
     for p in sorted(ROOT.glob("*.py")):
         try:
@@ -83,7 +83,7 @@ def passo_compilar() -> list[str]:
 
 
 def passo_render() -> list[str]:
-    _titulo("4/4 Teste de renderizacao (test_render.py)")
+    _titulo("4/5 Teste de renderizacao (test_render.py)")
     if not (ROOT / "test_render.py").exists():
         print("ignorado: test_render.py ainda nao existe (entra na Fase 4)")
         return []
@@ -91,10 +91,39 @@ def passo_render() -> list[str]:
     return [] if r.returncode == 0 else ["test_render.py falhou"]
 
 
+def passo_deploy_lista() -> list[str]:
+    """Todo modulo local importado pelo main.py precisa ser copiado pelo deploy.ps1.
+
+    Sem isso o build web sai sem o modulo e o app quebra so no navegador."""
+    _titulo("5/5 Modulos locais x lista de copia do deploy.ps1")
+    import ast
+    import re
+    locais = {p.stem for p in ROOT.glob("*.py")} - {"main"}
+    tree = ast.parse((ROOT / "main.py").read_text(encoding="utf-8"))
+    usados = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            usados |= {a.name.split(".")[0] for a in n.names}
+        elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
+            usados.add(n.module.split(".")[0])
+    exigidos = sorted(usados & locais)
+    deploy = (ROOT / "deploy.ps1").read_text(encoding="utf-8")
+    copiados = set()
+    for linha in deploy.splitlines():
+        if linha.lstrip().startswith("Copy-Item"):
+            copiados |= set(re.findall(r'([A-Za-z0-9_]+[.]py)', linha))
+    erros = [f"{m}.py e importado pelo main.py mas nao esta na lista de copia do deploy.ps1"
+             for m in exigidos if f"{m}.py" not in copiados]
+    if not erros:
+        print(f"OK ({', '.join(m + '.py' for m in exigidos) or 'nenhum modulo local'})")
+    return erros
+
+
 def main() -> int:
     falhas: dict[str, list[str]] = {}
     for nome, fn in (("testes", passo_testes), ("versao", passo_versao),
-                     ("compilacao", passo_compilar), ("render", passo_render)):
+                     ("compilacao", passo_compilar), ("render", passo_render),
+                     ("deploy", passo_deploy_lista)):
         erros = fn()
         if erros:
             falhas[nome] = erros

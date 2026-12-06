@@ -31,7 +31,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 13
+TESTES_ESPERADOS = 14
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -219,6 +219,26 @@ class TestAbasRenderizam(unittest.TestCase):
         no_main = sorted(n for n in dir(M) if n.startswith("build_") and n.endswith("_tab"))
         cobertos = sorted(fn for _, fn in ABAS)
         self.assertEqual(no_main, cobertos)
+
+
+class TestMotorDeCalculoReexportado(unittest.TestCase):
+    """Fase 5: o motor vive em payroll_calc.py e o main.py reexporta os mesmos objetos."""
+
+    def test_main_reexporta_exatamente_os_objetos_de_payroll_calc(self):
+        import ast
+        import payroll_calc
+        with open("payroll_calc.py", encoding="utf-8") as f:
+            topo = ast.parse(f.read()).body
+        nomes = []
+        for n in topo:
+            if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+                nomes.append(n.name)
+            elif isinstance(n, ast.Assign):
+                nomes += [t.id for t in n.targets if isinstance(t, ast.Name)]
+        self.assertGreaterEqual(len(nomes), 40)
+        for nome in nomes:
+            with self.subTest(nome=nome):
+                self.assertIs(getattr(M, nome), getattr(payroll_calc, nome))
 
 
 class TestBackupInterface(unittest.TestCase):
