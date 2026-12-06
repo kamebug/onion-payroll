@@ -430,6 +430,7 @@ class TestAdicionalFixoMensal(unittest.TestCase):
         self.assertEqual(r_impar.get("fixed_monthly_bonus"), 8000)
 
 
+# CONJUNTO-OURO — INTOCÁVEL (ver docs-internos/CONJUNTO_OURO.md)
 class TestBugTurnoNoturnoEmFeriado(unittest.TestCase):
     """Bug 1 (corrigido): quando shift_type='holiday' (domingo/feriado
     trabalhado), o código assumia SEMPRE turno diurno para calcular
@@ -522,6 +523,7 @@ class TestBugTurnoNoturnoEmFeriado(unittest.TestCase):
             f"Diferença de {diferenca_pct*100:.3f}% maior que o esperado (<0,1%)")
 
 
+# CONJUNTO-OURO — INTOCÁVEL (ver docs-internos/CONJUNTO_OURO.md)
 class TestAcrescimoLiderModoArredondamento(unittest.TestCase):
     """v2.49 — substitui a antiga Taxa de Referência (descontinuada:
     premium_allowances_monthly/standard_monthly_hours/night_addon_extra
@@ -595,6 +597,7 @@ class TestAcrescimoLiderModoArredondamento(unittest.TestCase):
         self.assertGreater(r["overtime_pay"], 0)
 
 
+# CONJUNTO-OURO — INTOCÁVEL (ver docs-internos/CONJUNTO_OURO.md)
 class TestBaseExtraDomingoSeparados(unittest.TestCase):
     """Trava a correção da v2.39 — base_pay usava net_min (horas
     regulares + horas de hora extra somadas), com overtime_pay/
@@ -948,6 +951,7 @@ class TestIntervalosDetalhados(unittest.TestCase):
                           night_minutes_in_range(s, e))
 
 
+# CONJUNTO-OURO — INTOCÁVEL (ver docs-internos/CONJUNTO_OURO.md)
 class TestEngineLinhaDoTempo(unittest.TestCase):
     """Valida a engine de segmentação temporal (v2.38), sugerida por
     auditoria externa do projeto — resolve casos que a fórmula antiga
