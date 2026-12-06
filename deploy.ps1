@@ -50,6 +50,7 @@ Copy-Item "$ROOT\payroll_calc.py"  "$ROOT\build_src\"
 Copy-Item "$ROOT\ui_theme.py"      "$ROOT\build_src\"
 Copy-Item "$ROOT\tab_ajuda.py"     "$ROOT\build_src\"
 Copy-Item "$ROOT\tab_holerite.py"   "$ROOT\build_src\"
+Copy-Item "$ROOT\tab_historico.py"   "$ROOT\build_src\"
 Copy-Item "$ROOT\requirements.txt" "$ROOT\build_src\"
 Copy-Item "$ROOT\pyproject.toml"   "$ROOT\build_src\"
 Copy-Item "$ROOT\assets"           "$ROOT\build_src\assets" -Recurse -Force
@@ -300,7 +301,7 @@ Write-Host ""
 $MSG = Read-Host "Mensagem do commit (Enter = Deploy $BUILD_ID)"
 if ([string]::IsNullOrWhiteSpace($MSG)) { $MSG = "Deploy $BUILD_ID" }
 
-git add docs\ main.py payroll_calc.py ui_theme.py tab_ajuda.py tab_holerite.py _version.py feedback.html compartilhar.html qr-app.png logo-loading.gif holidays.json feriados-empresa.csv
+git add docs\ main.py payroll_calc.py ui_theme.py tab_ajuda.py tab_holerite.py tab_historico.py _version.py feedback.html compartilhar.html qr-app.png logo-loading.gif holidays.json feriados-empresa.csv
 git commit -m $MSG
 git push
 
