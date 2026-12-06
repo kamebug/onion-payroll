@@ -60,6 +60,23 @@
 
 ---
 
+## [Infra — Fase 6.0] — 2026-12-07 — BASE VISUAL EM `ui_theme.py`
+
+Sem mudança de versão do app (continua 2.62.0) e sem mudança de comportamento.
+Primeiro passo da Fase 6 (interface em módulos): a base que todas as abas usam.
+
+- Movidos, sem reescrever, para `ui_theme.py`: todas as cores/tokens, a escala
+  global (`SCALE`/`scaled`) e os helpers `card`, `divider`, `yen`, `section_header`.
+- `SCALE` era um global do `main.py` trocado dentro de `main()`; agora vive em
+  `ui_theme.py` e `main()` chama `set_scale(...)` (mesmos valores 1.0 / 1.4 / 1.8).
+- `main.py` reexporta os mesmos nomes; as abas não mudaram.
+- `deploy.ps1` copia `ui_theme.py` e o inclui no `git add`; `run_checks.py`
+  agora confere também o `git add` (antes só a cópia).
+- `test_render.py`: +2 testes (reexportação e `set_scale`) → 16.
+- `tools/comparar_ui.py`: compara baseline × novo a árvore inteira de controles de
+  cada aba (156 construções), cores, `scaled()` e helpers. APROVADA; testada com
+  mutações (cor, espaçamento, arredondamento) e reprova as três.
+
 ## [Infra — Fase 5] — 2026-12-07 — MOTOR DE CÁLCULO EM `payroll_calc.py`
 
 Sem mudança de versão do app (continua 2.62.0) e sem mudança de comportamento.

@@ -95,7 +95,7 @@ def passo_deploy_lista() -> list[str]:
     """Todo modulo local importado pelo main.py precisa ser copiado pelo deploy.ps1.
 
     Sem isso o build web sai sem o modulo e o app quebra so no navegador."""
-    _titulo("5/5 Modulos locais x lista de copia do deploy.ps1")
+    _titulo("5/5 Modulos locais x copia e git add do deploy.ps1")
     import ast
     import re
     locais = {p.stem for p in ROOT.glob("*.py")} - {"main"}
@@ -114,6 +114,12 @@ def passo_deploy_lista() -> list[str]:
             copiados |= set(re.findall(r'([A-Za-z0-9_]+[.]py)', linha))
     erros = [f"{m}.py e importado pelo main.py mas nao esta na lista de copia do deploy.ps1"
              for m in exigidos if f"{m}.py" not in copiados]
+    adicionados = set()
+    for linha in deploy.splitlines():
+        if linha.lstrip().startswith("git add"):
+            adicionados |= set(re.findall(r'([A-Za-z0-9_]+[.]py)', linha))
+    erros += [f"{m}.py e importado pelo main.py mas nao esta no `git add` do deploy.ps1"
+              for m in exigidos if f"{m}.py" not in adicionados]
     if not erros:
         print(f"OK ({', '.join(m + '.py' for m in exigidos) or 'nenhum modulo local'})")
     return erros

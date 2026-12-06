@@ -31,7 +31,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 14
+TESTES_ESPERADOS = 16
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -239,6 +239,35 @@ class TestMotorDeCalculoReexportado(unittest.TestCase):
         for nome in nomes:
             with self.subTest(nome=nome):
                 self.assertIs(getattr(M, nome), getattr(payroll_calc, nome))
+
+
+class TestBaseVisualReexportada(unittest.TestCase):
+    """Fase 6.0: cores, escala e helpers vivem em ui_theme.py; main.py reexporta."""
+
+    def test_main_reexporta_os_mesmos_objetos_de_ui_theme(self):
+        import ast
+        import ui_theme
+        with open("ui_theme.py", encoding="utf-8") as f:
+            topo = ast.parse(f.read()).body
+        nomes = []
+        for n in topo:
+            if isinstance(n, ast.FunctionDef):
+                nomes.append(n.name)
+            elif isinstance(n, ast.Assign):
+                nomes += [t.id for t in n.targets if isinstance(t, ast.Name) and t.id != "SCALE"]
+        self.assertGreaterEqual(len(nomes), 45)
+        for nome in nomes:
+            with self.subTest(nome=nome):
+                self.assertIs(getattr(M, nome), getattr(ui_theme, nome))
+
+    def test_set_scale_muda_o_scaled_usado_pelas_abas(self):
+        try:
+            for esc, esperado in ((1.0, 13), (1.4, 18), (1.8, 23)):
+                M.set_scale(esc)
+                self.assertEqual(M.scaled(13), esperado)
+                self.assertEqual(M.section_header("x").content.size, esperado)
+        finally:
+            M.set_scale(1.0)
 
 
 class TestBackupInterface(unittest.TestCase):
