@@ -107,6 +107,13 @@ em `build_settings_tab()`, `build_help_tab()`, ou qualquer outra função
 `build_*_tab()`, rodar esse teste de renderização (não só
 `py_compile`) antes de considerar a mudança pronta para entregar.
 
+**Versionado desde a Fase 4:** esse teste agora vive no repositório, em
+`test_render.py` (`python test_render.py`), e roda dentro do
+`run_checks.py` — portanto no CI e no `deploy.ps1`. Usa um Flet falso
+próprio (não precisa do Flet instalado; o import real leva minutos e o
+`main.py` chama `ft.app(...)` ao ser importado). Um teste do próprio
+arquivo obriga a cobrir todo `build_*_tab` novo.
+
 ---
 
 ## 📦 Bugs de versionamento de dependência (só aparecem no build de produção, não localmente)

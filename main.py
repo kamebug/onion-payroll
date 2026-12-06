@@ -2002,60 +2002,12 @@ GRAY_600  = "#757575"
 GRAY_800  = "#424242"
 GRAY_900  = "#212121"
 
-# PALETA PRINCIPAL
-BG_DEEP        = "#121212"   # Fundo principal
-BG_CARD        = "#1E1E1E"   # Cards e painéis elevados
-BG_SURFACE     = "#2A2A2A"   # Inputs e superfícies
-
-# ACENTOS — Petronas Cyan
-ACCENT         = "#00D2C6"   # Destaque principal
-BUILD_ID       = "2612070514"   # atualizado automaticamente pelo deploy.ps1
-# Versão: fonte única é o pyproject.toml. `_version.py` é gerado por
-# `python check_version.py --gen` (deploy.ps1 faz isso). NUNCA digitar aqui.
-try:
-    from _version import __version__ as APP_VERSION
-except Exception:  # fallback seguro: app abre mesmo sem o arquivo gerado
-    APP_VERSION = "?"
-ACCENT_LITE    = "#5EEAD4"   # Turquesa claro
-ACCENT_DARK    = "#009E94"   # Turquesa escuro
-
-# CALENDÁRIO — Paleta Google Calendar oficial
-# FUNDO das células = cor Google vibrante
-# NÚMEROS = branco brilhante (#FFFFFF) sobre fundo colorido
-WORK_COLOR     = "#0F9D58"   # Sage — verde Google (fundo célula trabalho)
-OFF_COLOR      = "#4285F4"   # Peacock — azul Google (fundo célula folga)
-HOL_COLOR      = "#DB4437"   # Tomato — vermelho Google (fundo feriado JP)
-CAL_YUKYU      = "#FF6D00"   # Tangerine — laranja Google (yukyu 有休)
-CAL_CORP       = "#F4B400"   # Banana — amarelo Google (fundo feriado corp)
-CAL_MODIF      = "#7B1FA2"   # Grape — roxo Google (falta 欠勤)
-
-# NÚMEROS — brancos brilhantes sobre fundo colorido
+# CALENDÁRIO — domingo trabalhado (único token que só existia no 1º bloco)
 CAL_SUNDAY_WORK = "#C62828"  # Domingo trabalhado — vermelho escuro
-CAL_TEXT_WORK  = "#FFFFFF"   # branco sobre verde
-CAL_TEXT_OFF   = "#FFFFFF"   # branco sobre azul
-CAL_TEXT_HOL   = "#FFFFFF"   # branco sobre vermelho
-CAL_TEXT_CORP  = "#212121"   # escuro sobre amarelo (legibilidade)
-CAL_TEXT_YUKYU = "#FFFFFF"   # branco sobre laranja
-CAL_TEXT_MODIF = "#FFFFFF"   # branco sobre lilás
-CAL_BORDER_WORK= "#34A853"   # borda verde mais clara
-CAL_BORDER_OFF = "#669DF6"   # borda azul mais clara
 
-# TEXTO
-TEXT_PRIMARY   = "#F0F0F0"   # Texto principal
-TEXT_SECONDARY = "#A0A0A0"   # Texto secundário
-TEXT_MUTED     = "#D0D0D0"   # Texto hints — mais claro para contraste
-
-# SEMÂNTICAS
-SUCCESS        = "#00D2C6"   # Turquesa — valores positivos
-WARNING        = "#FFB74D"   # Âmbar claro
-DANGER         = "#EF5350"   # Vermelho
-YEN_GOLD       = "#F0F0F0"   # Salário líquido — branco puro
-
-# HEADER E NAV
-HEADER_BG      = "#0A0A0A"   # Quase preto
-NAV_BG         = "#0A0A0A"   # Quase preto
-NAV_BORDER     = "#00D2C6"   # Linha turquesa
-
+# As demais cores (fundo, acentos, calendário, texto, semânticas, header/nav)
+# são definidas UMA vez, abaixo. (Fase 4: o 1º bloco duplicado, que era
+# sobrescrito por este, foi removido; os valores efetivos não mudaram.)
 
 # FUNDO DO APP
 BG_DEEP        = "#2c2c2a"   # Fundo principal — cinza escuro quente
@@ -2070,7 +2022,7 @@ ACCENT_DARK    = "#007A6E"   # Turquesa escuro
 # CALENDÁRIO — cores dos dias
 WORK_COLOR     = "#0F9D58"   # Trabalho — verde escuro saturado
 OFF_COLOR      = "#4285F4"   # Folga — azul escuro saturado
-HOL_COLOR      = "#DB4437"   # Feriado nacional — Tomato, vermelho Google vibrante (igual ao 1º bloco — estava escuro e quase invisível)
+HOL_COLOR      = "#DB4437"   # Feriado nacional — Tomato, vermelho Google vibrante (era escuro e quase invisível)
 
 # TEXTO (sobre fundo escuro #2c2c2a)
 TEXT_PRIMARY   = "#F9F9F9"   # Cinza 50 — máximo contraste
@@ -2103,6 +2055,15 @@ CAL_TEXT_YUKYU = "#fb923c"   # laranja médio
 CAL_TEXT_MODIF = "#c4b5fd"   # lilás claro
 CAL_BORDER_WORK= "#7ade9f"   # verde médio
 CAL_BORDER_OFF = "#a0c3ed"   # azul médio
+
+# VERSÃO E BUILD
+BUILD_ID       = "2612070514"   # atualizado automaticamente pelo deploy.ps1
+# Versão: fonte única é o pyproject.toml. `_version.py` é gerado por
+# `python check_version.py --gen` (deploy.ps1 faz isso). NUNCA digitar aqui.
+try:
+    from _version import __version__ as APP_VERSION
+except Exception:  # fallback seguro: app abre mesmo sem o arquivo gerado
+    APP_VERSION = "?"
 
 
 def card(content, padding=16, margin=8):

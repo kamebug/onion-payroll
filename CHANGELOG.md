@@ -60,6 +60,28 @@
 
 ---
 
+## [Infra — Fase 4] — 2026-12-07 — HIGIENE: CORES DUPLICADAS + TESTE DE RENDERIZAÇÃO
+
+Sem mudança de comportamento, de cálculo ou de storage. Versão do app
+continua **2.62.0**.
+
+- `main.py`: removido o **primeiro bloco de cores**, duplicado e
+  sobrescrito pelo segundo (30 tokens definidos duas vezes). O valor
+  efetivo de cada token é **idêntico** ao anterior (47 tokens conferidos
+  por análise do código, antes × depois). Só existiam no bloco removido
+  `GRAY_*` e `CAL_SUNDAY_WORK`, que foram mantidos. As linhas de
+  `BUILD_ID` e da versão, que estavam no meio do bloco, foram movidas
+  sem alteração para uma seção "VERSÃO E BUILD".
+- Novo `test_render.py` (13 testes): importa o `main.py` com um Flet
+  falso e executa cada `build_*_tab` (dados completos, sem dados, todos
+  os ciclos/turnos, vários meses, PIN ligado/desligado, opções
+  avançadas) e o fluxo dos botões de Backup. Ativa o passo 4 do
+  `run_checks.py` (CI e deploy). Limitação aceita: o Flet falso não valida
+  atributos reais do Flet; o smoke manual em produção continua no
+  checklist de deploy.
+
+---
+
 ## [Infra — Fase 2] — 2026-12-07 — PORTÃO AUTOMÁTICO (CI + DEPLOY)
 
 Sem mudança de comportamento, de cálculo ou de storage; `main.py` intocado.
