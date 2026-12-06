@@ -31,7 +31,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 18
+TESTES_ESPERADOS = 19
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -280,26 +280,35 @@ class TestAbaAjudaModulo(unittest.TestCase):
         urls = [getattr(c, "url", None) for c in percorrer(raiz)]
         self.assertTrue(any(u and u.endswith("feedback.html?build=" + M.BUILD_ID) for u in urls))
 
-    def test_corpo_da_ajuda_nao_depende_de_globais_do_main(self):
-        """O módulo da aba só pode usar flet, ui_theme e seus parâmetros."""
+    def test_modulos_de_aba_nao_dependem_de_globais_do_main(self):
+        """Cada tab_*.py só pode usar flet, ui_theme, payroll_calc e seus parâmetros."""
         import ast
         import builtins
-        with open("tab_ajuda.py", encoding="utf-8") as f:
-            arv = ast.parse(f.read())
-        definidos = set(dir(builtins))
-        for n in ast.walk(arv):
-            if isinstance(n, (ast.Import, ast.ImportFrom)):
-                definidos |= {(a.asname or a.name).split(".")[0] for a in n.names}
-            elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                definidos.add(n.name)
-            elif isinstance(n, ast.arg):
-                definidos.add(n.arg)
-            elif isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
-                definidos.add(n.id)
-        faltando = sorted({n.id for n in ast.walk(arv)
-                           if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
-                           and n.id not in definidos})
-        self.assertEqual(faltando, [])
+        for arquivo in ("tab_ajuda.py", "tab_holerite.py"):
+            with self.subTest(arquivo=arquivo):
+                with open(arquivo, encoding="utf-8") as f:
+                    arv = ast.parse(f.read())
+                definidos = set(dir(builtins))
+                for n in ast.walk(arv):
+                    if isinstance(n, (ast.Import, ast.ImportFrom)):
+                        definidos |= {(a.asname or a.name).split(".")[0] for a in n.names}
+                    elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        definidos.add(n.name)
+                    elif isinstance(n, ast.arg):
+                        definidos.add(n.arg)
+                    elif isinstance(n, ast.ExceptHandler) and n.name:
+                        definidos.add(n.name)
+                    elif isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+                        definidos.add(n.id)
+                faltando = sorted({n.id for n in ast.walk(arv)
+                                   if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+                                   and n.id not in definidos})
+                self.assertEqual(faltando, [])
+
+    def test_holerite_reexportado_pelo_main(self):
+        import tab_holerite
+        self.assertIs(M.build_holerite_tab, tab_holerite.build_holerite_tab)
+
 
 
 class TestBackupInterface(unittest.TestCase):
