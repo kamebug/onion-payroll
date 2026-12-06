@@ -122,13 +122,43 @@
        padrao dele quando o app roda numa aba normal do navegador (nao
        instalado como PWA) -->
   <meta name="theme-color" content="#00C2A8">
-  <!-- Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-2Z4173R5NS"></script>
+  <!-- Google Analytics - Fase 8: SO carrega DEPOIS do consentimento. O app grava
+       a chave flutter.onion_analytics_consent (valor "v2") no armazenamento do
+       navegador quando o usuario aceita o Aviso Legal que declara o Analytics.
+       Sem a chave, nenhuma requisicao ao Google e feita (nem o script). A chave
+       e conferida a cada 1 s ate carregar (o app roda em Web Worker e nao alcanca
+       o window; o aceite acontece sem recarregar a pagina). -->
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-2Z4173R5NS');
+    (function () {
+      var GA_ID = 'G-2Z4173R5NS';
+      var CHAVE = 'flutter.onion_analytics_consent';
+      var VALOR = 'v2';
+      var carregado = false;
+      function consentido() {
+        try {
+          var v = localStorage.getItem(CHAVE);
+          if (v === null) return false;
+          try { v = JSON.parse(v); } catch (e) {}
+          return v === VALOR;
+        } catch (e) { return false; }
+      }
+      function carregar() {
+        if (carregado) return;
+        carregado = true;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', GA_ID);
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+        document.head.appendChild(s);
+      }
+      function checar() { if (consentido()) { carregar(); return true; } return false; }
+      if (!checar()) {
+        var timer = setInterval(function () { if (checar()) clearInterval(timer); }, 1000);
+      }
+    })();
   </script>
   <!-- Pop-up customizado de instalacao PWA (igual ao NetMikuji) -->
   <style>
