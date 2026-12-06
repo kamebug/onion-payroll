@@ -10,7 +10,9 @@ Roda toda vez que main.py for alterado, para garantir que nenhuma
 regra de cálculo ou regra de negócio quebrou.
 """
 import unittest
+import os
 import sys
+import importlib
 import importlib.util
 import json
 import copy
@@ -30,6 +32,13 @@ def carregar_funcoes_de_calculo():
             "Não foi possível localizar o bloco de funções de cálculo "
             "em main.py. As funções podem ter sido renomeadas."
         )
+
+    # Fase 5 (transição): o mesmo bloco existe no main.py E em payroll_calc.py.
+    # ONION_CALC_SOURCE=module carrega o módulo novo; o padrão continua sendo
+    # a fatia do main.py. A suíte precisa passar nos dois antes de o bloco
+    # sair do main.py (commit seguinte).
+    if os.environ.get("ONION_CALC_SOURCE") == "module":
+        return dict(vars(importlib.import_module("payroll_calc")))
 
     namespace = {
         "date": date,
