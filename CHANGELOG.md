@@ -22,6 +22,28 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [Infra — Fase 2] — 2026-12-07 — PORTÃO AUTOMÁTICO (CI + DEPLOY)
+
+Sem mudança de comportamento, de cálculo ou de storage; `main.py` intocado.
+Versão do app continua **2.61.1**.
+
+- Novo `run_checks.py`: testes de `test_main.py` **com conferência da
+  contagem executada** contra `tests_esperados.txt` (teste faltando ou
+  pulado reprova), `check_version.py`, compilação dos `.py` da raiz e,
+  quando existir (Fase 4), `test_render.py`. Ao adicionar/remover teste,
+  atualizar `tests_esperados.txt` no mesmo commit.
+- Novo `.github/workflows/test.yml` ("Testes"): roda `run_checks.py` em
+  todo push e PR (Python 3.11, sem instalar Flet).
+- `deploy.ps1` roda o mesmo `run_checks.py` antes do build e aborta em
+  qualquer falha.
+- **Proteção de branch na `main`: NÃO ativada, por decisão do Kame em
+  2026-12-07** (revisão do §11.2 do plano; Settings → Branches e Rulesets
+  verificados vazios). O workflow "Testes" é informativo e não bloqueia
+  merge/push; o bloqueio efetivo é o `run_checks.py` no `deploy.ps1`, que
+  continua empurrando direto na `main`.
+
+---
+
 ## [Infra — Fase 1] — 2026-12-07 — FONTE ÚNICA DE VERSÃO E DEPENDÊNCIA TRAVADA
 
 Sem mudança de comportamento, de cálculo ou de storage; versão do app

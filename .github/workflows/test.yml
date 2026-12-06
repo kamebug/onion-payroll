@@ -1,0 +1,26 @@
+# Portao automatico (Fase 2 do PLANO-REESTRUTURACAO).
+# Roda em todo push e PR: testes (com conferencia de contagem),
+# check_version e compilacao. Mesmo script do deploy.ps1: run_checks.py.
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Portao (testes + contagem + versao + compilacao)
+        run: python run_checks.py
