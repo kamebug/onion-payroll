@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 28
+TESTES_ESPERADOS = 31
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -550,6 +550,35 @@ class TestConfigCriarEDesativarPin(unittest.TestCase):
         page, st = self._desativar(extra, "4821")
         self.assertFalse(st["settings"]["pin_enabled"])
         self.assertNotIn("pin_hash", st["settings"])
+
+
+class TestFundoDosModais(unittest.TestCase):
+    """O Flet usa #AARRGGBB: '#000000CC' tem alpha 00 (transparente) e o modal
+    ficava sem escurecer o fundo. O escurecimento correto é '#CC000000'."""
+
+    def test_nenhum_fundo_usa_preto_com_alpha_no_fim(self):
+        import re
+        import glob
+        ruins = []
+        for arq in ["main.py"] + sorted(glob.glob("tab_*.py")):
+            with open(arq, encoding="utf-8") as f:
+                for n, linha in enumerate(f, 1):
+                    if re.search(r'bgcolor="#000000[0-9A-Fa-f]{2}"', linha):
+                        ruins.append(f"{arq}:{n}")
+        self.assertEqual(ruins, [])
+
+    def test_modais_de_pin_da_config_escurecem_o_fundo(self):
+        page, st, sw = _construir_config_com_pin({})
+        _mudar_switch(sw, True)                       # abre "Criar PIN"
+        self.assertEqual(page.overlay[0].bgcolor, "#CC000000")
+        page2, st2, sw2 = _construir_config_com_pin({"pin_enabled": True})
+        _mudar_switch(sw2, False)                     # abre "Desativar Bloqueio"
+        self.assertEqual(page2.overlay[0].bgcolor, "#CC000000")
+
+    def test_modal_esqueci_o_pin_escurece_o_fundo(self):
+        page, _, campos = _abrir_tela_de_bloqueio(_settings_legado())
+        next(c for c in campos if getattr(c, "text", None) == "Esqueci o PIN").on_click(None)
+        self.assertEqual(page.overlay[0].bgcolor, "#CC000000")
 
 
 class TestBackupInterface(unittest.TestCase):
