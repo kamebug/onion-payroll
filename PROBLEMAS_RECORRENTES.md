@@ -450,6 +450,17 @@ carregamento, seguindo exatamente o que está declarado em
     tem. `fixed_deduction`, `odd_month_bonus` e `extra_bonus` têm o
     MESMO risco e ainda não foram revisados
 
+
+### #36 — Mudar a escala (Grupo/Ciclo/Data Início) alterava o passado (corrigido na v2.61.0)
+
+Mesma classe do #35: valor lido direto de `settings` alimenta meses já
+fechados. Solução: "eras" de escala (`cycle_eras`) — a escala antiga é
+congelada com uma data-limite e a nova só vale a partir dela. **Lição:**
+toda configuração que define COMO um mês passado é calculado precisa de
+data de vigência. Ainda lidos direto de `settings` (mesmo risco, não
+revisados): `fixed_deduction`, `odd_bonus`, `extra_bonus`, horários do
+turno (`shift_start/end/ot`, `shift_type`).
+
 ---
 
 ## 🔮 Possível melhoria futura (não implementada)

@@ -61,6 +61,9 @@ jikyuu_vigente_para_mes    = FUNCS["jikyuu_vigente_para_mes"]
 fixed_bonus_vigente_para_mes = FUNCS["fixed_bonus_vigente_para_mes"]
 monthly_allowance_vigente_para_mes = FUNCS["monthly_allowance_vigente_para_mes"]
 desconto_real_para_mes     = FUNCS["desconto_real_para_mes"]
+cycle_cfg_for_date         = FUNCS["cycle_cfg_for_date"]
+cycle_cfg_from_settings    = FUNCS["cycle_cfg_from_settings"]
+generate_cycle_for_month   = FUNCS["generate_cycle_for_month"]
 
 JIKYUU = 1500
 ANCHOR = date(2026, 1, 5)
@@ -1821,6 +1824,78 @@ class TestKyujitsuShukkinTaxaForecastMensal(unittest.TestCase):
             r_misto["legal_holiday_pay"] / max(r_misto.get("legal_hours", 1) or 1, 0.0001),
         )
 
+
+
+class TestErasDeEscala(unittest.TestCase):
+    """v2.61 — a escala nova só vale a partir da data; o passado não muda."""
+
+    def _cfg(self, group, anchor=ANCHOR, ctype="4x2", agroup=None):
+        return {"cycle_type": ctype, "group": group,
+                "anchor_date": anchor.isoformat(), "anchor_group": agroup,
+                "alt_monthly_rest_pattern": "5x2", "shift_anchor_date": None}
+
+    def test_sem_eras_igual_ao_gerador_direto(self):
+        cur = self._cfg("B")
+        cycle, alt = generate_cycle_for_month(YEAR, MONTH, cur, [])
+        self.assertEqual(cycle, generate_4x2_calendar(ANCHOR, YEAR, MONTH, "B", None))
+        self.assertEqual(alt, {})
+
+    def test_limite_da_data_e_exclusivo_na_era(self):
+        era = dict(self._cfg("A"), until="2026-06-16")
+        cur = self._cfg("B")
+        self.assertIs(cycle_cfg_for_date(date(2026, 6, 15), cur, [era]), era)
+        self.assertIs(cycle_cfg_for_date(date(2026, 6, 16), cur, [era]), cur)
+
+    def test_mes_cortado_no_meio_usa_cada_escala_no_seu_periodo(self):
+        era = dict(self._cfg("A"), until="2026-06-16")
+        cur = self._cfg("B")
+        cycle, _ = generate_cycle_for_month(YEAR, MONTH, cur, [era])
+        velho = generate_4x2_calendar(ANCHOR, YEAR, MONTH, "A", None)
+        novo = generate_4x2_calendar(ANCHOR, YEAR, MONTH, "B", None)
+        for d in range(1, 16):
+            self.assertEqual(cycle[d], velho[d], f"dia {d}")
+        for d in range(16, 31):
+            self.assertEqual(cycle[d], novo[d], f"dia {d}")
+
+    def test_mes_anterior_a_data_fica_identico_ao_historico(self):
+        antigo = base_forecast(group="A")
+        era = dict(self._cfg("A"), until="2026-07-01")
+        depois = base_forecast(group="C", anchor_date=date(2026, 3, 9),
+                               cycle_eras=[era])
+        self.assertEqual(antigo["gross"], depois["gross"])
+        self.assertEqual(antigo["days_normal"], depois["days_normal"])
+
+    def test_mes_depois_da_data_usa_so_a_escala_nova(self):
+        era = dict(self._cfg("A"), until="2026-05-01")
+        com_era = base_forecast(group="C", cycle_eras=[era])
+        sem_era = base_forecast(group="C")
+        self.assertEqual(com_era["gross"], sem_era["gross"])
+
+    def test_varias_eras_em_ordem_qualquer(self):
+        e1 = dict(self._cfg("A"), until="2026-03-01")
+        e2 = dict(self._cfg("B"), until="2026-06-01")
+        cur = self._cfg("C")
+        eras = [e2, e1]
+        self.assertIs(cycle_cfg_for_date(date(2026, 2, 10), cur, eras), e1)
+        self.assertIs(cycle_cfg_for_date(date(2026, 4, 10), cur, eras), e2)
+        self.assertIs(cycle_cfg_for_date(date(2026, 6, 1), cur, eras), cur)
+
+    def test_era_invalida_e_ignorada(self):
+        cur = self._cfg("B")
+        lixo = dict(self._cfg("A"), until="nao-e-data")
+        self.assertIs(cycle_cfg_for_date(date(2026, 1, 1), cur, [lixo]), cur)
+
+    def test_turno_alternado_so_nos_dias_da_era_alternada(self):
+        era = dict(self._cfg("B", ctype="alternating"), until="2026-06-16")
+        cur = self._cfg("B")
+        _, alt = generate_cycle_for_month(YEAR, MONTH, cur, [era])
+        self.assertTrue(alt)
+        self.assertTrue(all(d < 16 for d in alt))
+
+    def test_cfg_from_settings_pega_so_campos_de_escala(self):
+        cfg = cycle_cfg_from_settings({"group": "A", "jikyuu": 1500, "anchor_date": "2026-01-05"})
+        self.assertEqual(cfg["group"], "A")
+        self.assertNotIn("jikyuu", cfg)
 
 if __name__ == "__main__":
     print("=" * 60)
