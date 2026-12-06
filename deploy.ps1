@@ -9,6 +9,18 @@ Write-Host ""
 Write-Host "Onion Payroll - Deploy" -ForegroundColor Cyan
 Write-Host "----------------------" -ForegroundColor DarkGray
 
+# 0. Versao: fonte unica e o pyproject.toml. Gera _version.py e confere
+# (pyproject x _version.py x CHANGELOG x requirements). Aborta se divergir.
+$PY = Join-Path (Split-Path $FLET -Parent) "..\python.exe"
+if (-not (Test-Path $PY)) { $PY = "python" }
+& $PY "$ROOT\check_version.py" --gen
+& $PY "$ROOT\check_version.py"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERRO: versao divergente - corrija antes de publicar." -ForegroundColor Red
+    Read-Host "Pressione Enter para fechar"
+    exit 1
+}
+
 # 1. Gerar BUILD_ID com data/hora atual
 $BUILD_ID = Get-Date -Format "yyMMddHHmm"
 Write-Host "Build ID: $BUILD_ID" -ForegroundColor Cyan
@@ -26,6 +38,7 @@ Remove-Item -Recurse -Force "$ROOT\docs" -ErrorAction SilentlyContinue
 Write-Host "Criando pasta limpa..." -ForegroundColor Yellow
 New-Item -ItemType Directory -Path "$ROOT\build_src" -Force | Out-Null
 Copy-Item "$ROOT\main.py"          "$ROOT\build_src\"
+Copy-Item "$ROOT\_version.py"      "$ROOT\build_src\"
 Copy-Item "$ROOT\requirements.txt" "$ROOT\build_src\"
 Copy-Item "$ROOT\pyproject.toml"   "$ROOT\build_src\"
 Copy-Item "$ROOT\assets"           "$ROOT\build_src\assets" -Recurse -Force
@@ -276,7 +289,7 @@ Write-Host ""
 $MSG = Read-Host "Mensagem do commit (Enter = Deploy $BUILD_ID)"
 if ([string]::IsNullOrWhiteSpace($MSG)) { $MSG = "Deploy $BUILD_ID" }
 
-git add docs\ main.py feedback.html compartilhar.html qr-app.png logo-loading.gif holidays.json feriados-empresa.csv
+git add docs\ main.py _version.py feedback.html compartilhar.html qr-app.png logo-loading.gif holidays.json feriados-empresa.csv
 git commit -m $MSG
 git push
 

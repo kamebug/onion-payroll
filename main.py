@@ -1813,7 +1813,12 @@ BG_SURFACE     = "#2A2A2A"   # Inputs e superfícies
 # ACENTOS — Petronas Cyan
 ACCENT         = "#00D2C6"   # Destaque principal
 BUILD_ID       = "2610301026"   # atualizado automaticamente pelo deploy.ps1
-APP_VERSION    = "2.61.1"       # sincronizar manualmente com pyproject.toml/CHANGELOG.md a cada bump de versão
+# Versão: fonte única é o pyproject.toml. `_version.py` é gerado por
+# `python check_version.py --gen` (deploy.ps1 faz isso). NUNCA digitar aqui.
+try:
+    from _version import __version__ as APP_VERSION
+except Exception:  # fallback seguro: app abre mesmo sem o arquivo gerado
+    APP_VERSION = "?"
 ACCENT_LITE    = "#5EEAD4"   # Turquesa claro
 ACCENT_DARK    = "#009E94"   # Turquesa escuro
 
