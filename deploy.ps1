@@ -9,14 +9,21 @@ Write-Host ""
 Write-Host "Onion Payroll - Deploy" -ForegroundColor Cyan
 Write-Host "----------------------" -ForegroundColor DarkGray
 
-# 0. Versao: fonte unica e o pyproject.toml. Gera _version.py e confere
-# (pyproject x _version.py x CHANGELOG x requirements). Aborta se divergir.
+# 0. Portao de qualidade (Fase 2). Versao: fonte unica e o pyproject.toml;
+# gera _version.py e roda os MESMOS checks do CI (run_checks.py): testes
+# com conferencia de contagem, check_version e compilacao. Qualquer falha
+# ABORTA o deploy - nada vai pra producao com portao vermelho.
 $PY = Join-Path (Split-Path $FLET -Parent) "..\python.exe"
 if (-not (Test-Path $PY)) { $PY = "python" }
 & $PY "$ROOT\check_version.py" --gen
-& $PY "$ROOT\check_version.py"
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "ERRO: versao divergente - corrija antes de publicar." -ForegroundColor Red
+    Write-Host "ERRO: nao foi possivel gerar _version.py." -ForegroundColor Red
+    Read-Host "Pressione Enter para fechar"
+    exit 1
+}
+& $PY "$ROOT\run_checks.py"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERRO: portao de qualidade REPROVADO - corrija antes de publicar." -ForegroundColor Red
     Read-Host "Pressione Enter para fechar"
     exit 1
 }
