@@ -2668,6 +2668,17 @@ class TestComparacaoDesfazEmojiCorrompidoDoPowerShell(unittest.TestCase):
             self.assertEqual(_CS._norm_texto(ruim), _CS._norm_texto(bom))
 
 
+class TestIconeFonteVersionado(unittest.TestCase):
+    def test_icone_fonte_do_app_esta_no_repositorio(self):
+        self.assertTrue(os.path.exists(os.path.join("assets", "icon.png")))
+        with self.assertRaises(_MS.ErroMontagem):
+            import tempfile
+            from pathlib import Path
+            with tempfile.TemporaryDirectory() as r:
+                Path(r, "assets").mkdir()
+                _MS.preparar_build_src(Path(r), Path(r, "saida"), "2612071500")
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("ONION PAYROLL — SUITE DE TESTES AUTOMATIZADOS")

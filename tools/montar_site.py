@@ -63,6 +63,10 @@ def gravar_build_id(texto_main: str, build_id: str) -> str:
 
 
 def preparar_build_src(raiz: Path, destino: Path, build_id: str) -> None:
+    # assets/icon.png e a fonte de TODOS os icones, do favicon e do splash que o Flet
+    # gera; sem ele o build sai com os icones padrao do Flet, em silencio.
+    if not (raiz / "assets" / "icon.png").exists():
+        raise ErroMontagem("assets/icon.png ausente (e a fonte dos icones do app)")
     if destino.exists():
         shutil.rmtree(destino)
     destino.mkdir(parents=True)

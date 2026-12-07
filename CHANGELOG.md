@@ -38,10 +38,14 @@ Sem mudança no app. O site publicado continua vindo do `docs/` e do `deploy.ps1
   versão, `index.html`, código `.py` dentro do `app.zip`).
 - Novo workflow `Build do site (CI)` (manual e em branches `fase-9-*`): monta,
   compara e guarda o artefato `site-ci`. **Não publica** no Pages.
+- Achado: `assets/icon.png` (fonte de todos os ícones, favicon e splash do build) não
+  estava no git — só existia na máquina local. A CI gerava os ícones padrão do Flet.
+  Agora versionado; `montar_site.py` falha se ele faltar.
+- Workflow: `set -o pipefail` na comparação (o `tee` escondia a reprovação).
 - Achado: o `docs/` publicado tem o emoji do banner do iOS corrompido (o PowerShell
   5.1 lê o `deploy.ps1` como ANSI). O caminho novo (UTF-8) o corrige; a comparação
   desfaz essa corrupção para não acusar só por ela.
-- Testes: 223 (test_main) e 40 (test_render).
+- Testes: 224 (test_main) e 40 (test_render).
 
 ## [2.64.0] — 2026-12-07 — GOOGLE ANALYTICS SÓ COM CONSENTIMENTO
 

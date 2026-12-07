@@ -57,6 +57,7 @@ jobs:
         # atualiza): versao diferente vira aviso. Na execucao manual (feita na
         # main, logo apos o deploy) a comparacao e estrita.
         run: |
+          set -o pipefail   # sem isto o tee escondia a reprovacao da comparacao
           EXTRA=""
           if [ "${{ github.event_name }}" = "push" ]; then EXTRA="--tolerar-versao"; fi
           python tools/comparar_site.py --novo "$RUNNER_TEMP/site" --base docs $EXTRA | tee "$GITHUB_STEP_SUMMARY"
