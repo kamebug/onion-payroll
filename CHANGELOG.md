@@ -22,6 +22,40 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.64.2] — 2026-12-07 — INFRA: SITE PUBLICADO PELA CI; FIM DO `docs/` (FASE 9, PASSO 3)
+
+O site agora é **montado e publicado pela CI** a cada push na `main`. O `docs/` saiu do
+repositório (o peso antigo fica no histórico; ele para de crescer — o histórico não foi
+reescrito).
+
+### 🔧 Interno
+
+- `static.yml` ("Deploy do site (CI)"): portão (`run_checks.py`) → build (`tools/montar_site.py`)
+  → publicação direta do artefato no Pages. O `BUILD_ID` vem do run. Se o portão ou o build
+  falhar, nada é publicado. Rodado manualmente numa branch, só testa (não publica).
+- `git rm -r docs/` e `docs/` no `.gitignore`.
+- `deploy.ps1` virou atalho fino: confere `main` limpa e igual à `origin/main`, roda o portão e
+  dispara o workflow (acompanha com `gh`, se instalado). Não edita arquivo, não faz commit nem push.
+  Resolve os problemas do plano: sem caminho gravado, sem regex no `main.py`, sem lista fixa de arquivos.
+- Workflow de feriados: não escreve mais em `docs/`; depois do commit dispara o deploy
+  (push feito com `GITHUB_TOKEN` não dispara outros workflows).
+- `run_checks.py` (passo 5): confere que todo módulo importado pelo `main.py` entra no build e que
+  `site/*.html`, `assets/icon.png` e as páginas extras existem (antes lia o `deploy.ps1`).
+- Removido o workflow temporário "Build do site (CI)" e a comparação com o `docs/`
+  (`tools/comparar_site.py` continua disponível para comparar duas pastas).
+
+- Testes: 227 (test_main) e 40 (test_render).
+
+### 🐛 Corrigido
+
+- Emoji 📤 do banner de instalação do iOS aparecia corrompido (o PowerShell 5.1 lia o
+  `deploy.ps1` como ANSI); o HTML injetado agora é UTF-8.
+
+### ⚠️ Ao integrar
+
+Primeiro deploy pela CI = o site muda de origem. Conferir no app real (PC e celular) antes de
+considerar a fase fechada. Reverter: restaurar `docs/` do git e voltar o `static.yml` antigo.
+
 ## [2.64.1] — 2026-12-07 — INFRA: BUILD DO SITE NA CI (FASE 9, PASSOS 1–2)
 
 Sem mudança no app. O site publicado continua vindo do `docs/` e do `deploy.ps1`.

@@ -10,8 +10,8 @@ reescrito: qualquer "melhoria" aqui invalida a fase (ver CHANGELOG). O
 `main.py` re-exporta todos os nomes deste módulo, então nenhum outro ponto
 dele mudou. Os testes de cálculo (`test_main.py`) importam este módulo.
 
-IMPORTANTE (deploy): este arquivo precisa estar na lista de arquivos copiados
-para `build_src` no `deploy.ps1` — o `run_checks.py` confere isso. Sem ele o
+IMPORTANTE (deploy): o build do site (`tools/montar_site.py`) copia todo `.py` de
+produção da raiz — o `run_checks.py` confere que este módulo entra. Sem ele o
 app publicado não inicia.
 """
 import calendar
@@ -324,8 +324,8 @@ def recuperacao_migrar_se_preciso(settings: dict, codigo: str) -> bool:
 #  O Google Analytics só carrega DEPOIS do aceite. O aviso legal tem versão:
 #  quem aceitou uma versão antiga vê o aviso novo UMA vez (mudança de termos —
 #  nenhum consentimento é inferido). O app grava, ao aceitar, a chave abaixo no
-#  armazenamento do navegador (`flutter.<chave>`); o index.html (injetado pelo
-#  deploy.ps1) só carrega o GA se ela existir com este valor.
+#  armazenamento do navegador (`flutter.<chave>`); o index.html (injetado de
+#  site/head_injection.html) só carrega o GA se ela existir com este valor.
 # ─────────────────────────────────────────────
 
 DISCLAIMER_VERSAO = 2                     # 2 = aviso que declara o Google Analytics

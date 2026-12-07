@@ -1,6 +1,6 @@
 # Portao automatico (Fase 2 do PLANO-REESTRUTURACAO).
 # Roda em todo push e PR: testes (com conferencia de contagem),
-# check_version e compilacao. Mesmo script do deploy.ps1: run_checks.py.
+# check_version e compilacao. Mesmo script do deploy (static.yml) e do atalho deploy.ps1: run_checks.py.
 name: Testes
 
 on:

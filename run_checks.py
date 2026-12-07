@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Portao automatico de qualidade (Fase 2 do PLANO-REESTRUTURACAO).
 
-Mesmos checks no CI (.github/workflows/test.yml) e no deploy.ps1:
+Mesmos checks no CI (test.yml e static.yml) e no atalho deploy.ps1:
   1. Testes de test_main.py, CONFERINDO a contagem executada contra
      `tests_esperados.txt` ("OK" com teste faltando e falha, nao sucesso).
      Testes pulados (skip) tambem reprovam.
@@ -92,12 +92,18 @@ def passo_render() -> list[str]:
 
 
 def passo_deploy_lista() -> list[str]:
-    """Todo modulo local importado pelo main.py precisa ser copiado pelo deploy.ps1.
+    """Todo modulo local importado pelo main.py precisa entrar no build do site.
 
-    Sem isso o build web sai sem o modulo e o app quebra so no navegador."""
-    _titulo("5/5 Modulos locais x copia e git add do deploy.ps1")
+    O build (tools/montar_site.py) copia todo .py de producao da raiz; aqui se
+    confere isso e a presenca do que o build exige (HTML injetado e icone fonte).
+    Sem isso o site sai sem o modulo e o app quebra so no navegador."""
+    _titulo("5/5 Modulos locais e arquivos do build do site (montar_site.py)")
     import ast
-    import re
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("montar_site", ROOT / "tools" / "montar_site.py")
+    ms = importlib.util.module_from_spec(spec)
+    sys.modules["montar_site"] = ms
+    spec.loader.exec_module(ms)
     locais = {p.stem for p in ROOT.glob("*.py")} - {"main"}
     tree = ast.parse((ROOT / "main.py").read_text(encoding="utf-8"))
     usados = set()
@@ -107,19 +113,13 @@ def passo_deploy_lista() -> list[str]:
         elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
             usados.add(n.module.split(".")[0])
     exigidos = sorted(usados & locais)
-    deploy = (ROOT / "deploy.ps1").read_text(encoding="utf-8")
-    copiados = set()
-    for linha in deploy.splitlines():
-        if linha.lstrip().startswith("Copy-Item"):
-            copiados |= set(re.findall(r'([A-Za-z0-9_]+[.]py)', linha))
-    erros = [f"{m}.py e importado pelo main.py mas nao esta na lista de copia do deploy.ps1"
+    copiados = set(ms.modulos_de_producao(ROOT))
+    erros = [f"{m}.py e importado pelo main.py mas o build do site nao o copia"
              for m in exigidos if f"{m}.py" not in copiados]
-    adicionados = set()
-    for linha in deploy.splitlines():
-        if linha.lstrip().startswith("git add"):
-            adicionados |= set(re.findall(r'([A-Za-z0-9_]+[.]py)', linha))
-    erros += [f"{m}.py e importado pelo main.py mas nao esta no `git add` do deploy.ps1"
-              for m in exigidos if f"{m}.py" not in adicionados]
+    for exigido in ("site/head_injection.html", "site/body_injection.html", "assets/icon.png",
+                    "requirements.txt", "pyproject.toml", *ms.EXTRAS):
+        if not (ROOT / exigido).exists():
+            erros.append(f"{exigido} ausente (o build do site precisa dele)")
     if not erros:
         print(f"OK ({', '.join(m + '.py' for m in exigidos) or 'nenhum modulo local'})")
     return erros
