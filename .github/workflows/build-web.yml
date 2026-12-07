@@ -1,0 +1,70 @@
+# Build do site na CI (Fase 9 do PLANO-REESTRUTURACAO) -- passo 1 e 2.
+#
+# Reproduz o deploy.ps1 (tools/montar_site.py) e GUARDA o resultado como
+# artefato "site-ci". NAO publica nada: o Pages continua servido pelo docs/
+# commitado ate a troca de fonte (passo 3, so com o ok de Kame).
+# O job compara o artefato com o docs/ atual (tools/comparar_site.py).
+#
+# Roda sob demanda (Actions > "Build do site (CI)" > Run workflow) e em push
+# nas branches fase-9-*. Nao roda em todo push para nao gastar minutos.
+name: Build do site (CI)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fase-9-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Portao (mesmo do deploy local)
+        run: python run_checks.py
+
+      - name: Instalar dependencias (versao travada)
+        run: pip install -r requirements.txt
+
+      - name: Cache do Flutter SDK (baixado pelo flet)
+        uses: actions/cache@v4
+        with:
+          path: ~/flutter
+          key: flutter-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      - name: BUILD_ID do run (yyMMddHHmm, horario do Japao)
+        run: echo "BUILD_ID=$(TZ=Asia/Tokyo date +%y%m%d%H%M)" >> "$GITHUB_ENV"
+
+      - name: Montar o site
+        run: python tools/montar_site.py --out "$RUNNER_TEMP/site" --build-id "$BUILD_ID"
+
+      - name: Comparar com o docs/ publicado
+        # Em push de branch o docs/ ainda esta na versao anterior (so o deploy o
+        # atualiza): versao diferente vira aviso. Na execucao manual (feita na
+        # main, logo apos o deploy) a comparacao e estrita.
+        run: |
+          set -o pipefail   # sem isto o tee escondia a reprovacao da comparacao
+          EXTRA=""
+          if [ "${{ github.event_name }}" = "push" ]; then EXTRA="--tolerar-versao"; fi
+          python tools/comparar_site.py --novo "$RUNNER_TEMP/site" --base docs $EXTRA | tee "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar o artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-ci
+          path: ${{ runner.temp }}/site
+          retention-days: 14

@@ -2477,6 +2477,208 @@ class TestBackupNaoLevaOAceite(unittest.TestCase):
         self.assertFalse(disclaimer_vigente(sem_aceite["settings"]))
 
 
+# ---------------------------------------------------------------------------
+# Fase 9 — montagem do site na CI (tools/montar_site.py, tools/comparar_site.py)
+# ---------------------------------------------------------------------------
+def _carregar_ferramenta(nome):
+    spec = importlib.util.spec_from_file_location(nome, os.path.join("tools", nome + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[nome] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_MS = _carregar_ferramenta("montar_site")
+_CS = _carregar_ferramenta("comparar_site")
+
+_INDEX_FLET = (
+    '<!DOCTYPE html><html><head>\r\n  <base href="/onion-payroll/">\r\n'
+    '  <meta name="theme-color" content="#0175C2">\r\n'
+    '  <meta name="viewport" content="width=device-width, initial-scale=1.0, '
+    'maximum-scale=1.0, user-scalable=no">\r\n  <title>Onion Payroll</title>\r\n'
+    '</head>\r\n<body>\r\n  <script src="flutter_bootstrap.js" async></script>\r\n</body></html>'
+)
+
+
+def _ler_site(nome):
+    with open(os.path.join("site", nome), encoding="utf-8") as f:
+        return f.read()
+
+
+def _site_falso(destino, build_id="2612071500", main_extra=""):
+    """Monta uma pasta com a cara do resultado de montar_site, sem rodar o Flet."""
+    import zipfile
+    os.makedirs(os.path.join(destino, "assets", "app"), exist_ok=True)
+    os.makedirs(os.path.join(destino, "icons"), exist_ok=True)
+    html = _MS.injetar_html(_INDEX_FLET.replace("\r\n", "\n"),
+                            _ler_site("head_injection.html"), _ler_site("body_injection.html"))
+    with open(os.path.join(destino, "index.html"), "w", encoding="utf-8", newline="") as f:
+        f.write(html)
+    for extra in _MS.EXTRAS + ["icons/Icon-192.png"]:
+        with open(os.path.join(destino, extra), "wb") as f:
+            f.write(b"x")
+    with zipfile.ZipFile(os.path.join(destino, "assets", "app", "app.zip"), "w") as z:
+        for mod in _MS.modulos_de_producao():
+            texto = 'BUILD_ID       = "%s"   # x\n' % build_id if mod == "main.py" else "# " + mod + "\n"
+            z.writestr(mod, texto + (main_extra if mod == "main.py" else ""))
+    with open(os.path.join(destino, "version.json"), "w", encoding="utf-8") as f:
+        json.dump({"version": "2.64.0"}, f)
+
+
+class TestMontagemDoSiteBuildIdEModulos(unittest.TestCase):
+    def test_build_id_e_gravado_uma_vez_so_na_copia(self):
+        t = 'a = 1\nBUILD_ID       = "2601010101"   # antigo\nb = 2\n'
+        novo = _MS.gravar_build_id(t, "2612071500")
+        self.assertIn('BUILD_ID       = "2612071500"', novo)
+        self.assertNotIn("2601010101", novo)
+        self.assertTrue(novo.startswith("a = 1\n") and novo.endswith("b = 2\n"))
+
+    def test_build_id_recusa_linha_ausente_duplicada_ou_id_invalido(self):
+        with self.assertRaises(_MS.ErroMontagem):
+            _MS.gravar_build_id("x = 1\n", "2612071500")
+        dupla = 'BUILD_ID = "1"\nBUILD_ID = "2"\n'
+        with self.assertRaises(_MS.ErroMontagem):
+            _MS.gravar_build_id(dupla, "2612071500")
+        with self.assertRaises(_MS.ErroMontagem):
+            _MS.gravar_build_id('BUILD_ID = "1"\n', "abc")
+
+    def test_main_do_repo_tem_exatamente_uma_linha_de_build_id(self):
+        with open("main.py", encoding="utf-8") as f:
+            self.assertEqual(len(_MS.RE_BUILD_ID.findall(f.read())), 1)
+
+    def test_modulos_de_producao_cobrem_tudo_que_o_main_importa(self):
+        import ast
+        locais = {p[:-3] for p in os.listdir(".") if p.endswith(".py")}
+        with open("main.py", encoding="utf-8") as f:
+            arvore = ast.parse(f.read())
+        usados = set()
+        for n in ast.walk(arvore):
+            if isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
+                usados.add(n.module.split(".")[0])
+            elif isinstance(n, ast.Import):
+                usados |= {a.name.split(".")[0] for a in n.names}
+        prod = set(_MS.modulos_de_producao())
+        for m in sorted(usados & locais):
+            self.assertIn(m + ".py", prod)
+        self.assertIn("main.py", prod)
+        for fora in ("run_checks.py", "check_version.py", "test_main.py", "test_render.py"):
+            self.assertNotIn(fora, prod)
+
+
+class TestMontagemDoSiteHtml(unittest.TestCase):
+    def test_injecao_reproduz_o_deploy_ps1_no_texto(self):
+        """Enquanto o deploy.ps1 existe como motor, site/*.html == seus here-strings."""
+        with open("deploy.ps1", encoding="utf-8") as f:
+            d = f.read().replace("\r\n", "\n")
+        for nome, arq in (("headInjection", "head_injection.html"),
+                          ("bodyInjection", "body_injection.html")):
+            ini = d.index("$" + nome + ' = @"\n') + len("$" + nome + ' = @"\n')
+            self.assertEqual(d[ini:d.index('\n"@', ini)] + "\n", _ler_site(arq), nome)
+
+    def test_injetar_html_faz_todas_as_substituicoes(self):
+        html = _MS.injetar_html(_INDEX_FLET.replace("\r\n", "\n"),
+                                _ler_site("head_injection.html"), _ler_site("body_injection.html"))
+        self.assertEqual(html.count('name="theme-color"'), 1)
+        self.assertIn('content="#00C2A8"', html)
+        self.assertNotIn("#0175C2", html)
+        self.assertNotIn("user-scalable=no", html)
+        self.assertIn("<body>\n<div id=\"onion-splash\">", html)
+        self.assertEqual(html.count("googletagmanager.com/gtag/js"), 1)
+        self.assertIsNone(__import__("re").search(r'<script[^>]*src="https://www\.googletagmanager', html))
+
+    def test_injetar_html_falha_alto_se_o_flet_mudar_o_formato(self):
+        h, b = _ler_site("head_injection.html"), _ler_site("body_injection.html")
+        for quebrado in (_INDEX_FLET.replace("</head>", ""),
+                         _INDEX_FLET.replace("<body>", "<body class='x'>"),
+                         _INDEX_FLET.replace("</head>", "</head></head>")):
+            with self.subTest(quebrado=quebrado[:60]):
+                with self.assertRaises(_MS.ErroMontagem):
+                    _MS.injetar_html(quebrado.replace("\r\n", "\n"), h, b)
+        # viewport com bloqueio de zoom num formato que a regex nao reconhece
+        estranho = _INDEX_FLET.replace("maximum-scale=1.0, user-scalable=no", "user-scalable=no")
+        with self.assertRaises(_MS.ErroMontagem):
+            _MS.injetar_html(estranho.replace("\r\n", "\n"), h, b)
+
+
+class TestMontagemDoSiteConferenciaEComparacao(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.a = os.path.join(self._tmp.name, "a")
+        self.b = os.path.join(self._tmp.name, "b")
+
+    def test_site_completo_passa_na_conferencia(self):
+        from pathlib import Path
+        _site_falso(self.a)
+        self.assertEqual(_MS.conferir_site(Path(self.a), "2612071500"), [])
+
+    def test_conferencia_pega_cada_defeito(self):
+        from pathlib import Path
+        casos = {
+            "imagem do splash ausente": lambda d: os.remove(os.path.join(d, "logo-loading.gif")),
+            "icone do banner ausente": lambda d: os.remove(os.path.join(d, "icons", "Icon-192.png")),
+            "pagina extra ausente": lambda d: os.remove(os.path.join(d, "feedback.html")),
+        }
+        for nome, quebrar in casos.items():
+            with self.subTest(nome):
+                d = os.path.join(self._tmp.name, "c_" + nome.split()[0] + nome.split()[1])
+                _site_falso(d)
+                quebrar(d)
+                self.assertTrue(_MS.conferir_site(Path(d), "2612071500"), nome)
+        _site_falso(self.b)
+        self.assertTrue(_MS.conferir_site(Path(self.b), "9999999999"))   # BUILD_ID errado
+        idx = os.path.join(self.b, "index.html")
+        with open(idx, encoding="utf-8") as f:
+            t = f.read()
+        with open(idx, "w", encoding="utf-8", newline="") as f:
+            f.write(t.replace("</head>", '<script async src="https://www.googletagmanager.com/gtag/js?id=X"></script></head>'))
+        self.assertTrue(_MS.conferir_site(Path(self.b), "2612071500"))   # GA estatico
+
+    def test_comparar_site_equivalente_ignora_so_o_build_id(self):
+        from pathlib import Path
+        _site_falso(self.a, "2612071500")
+        _site_falso(self.b, "2612079999")
+        erros, _ = _CS.comparar(Path(self.a), Path(self.b))
+        self.assertEqual(erros, [])
+
+    def test_comparar_site_reprova_codigo_arquivo_ou_versao_diferente(self):
+        from pathlib import Path
+        _site_falso(self.a)
+        _site_falso(self.b, main_extra="x = 1\n")             # codigo do main.py diferente
+        erros, _ = _CS.comparar(Path(self.a), Path(self.b))
+        self.assertTrue(any("main.py difere" in e for e in erros), erros)
+        _site_falso(self.b)
+        os.remove(os.path.join(self.b, "feedback.html"))
+        with open(os.path.join(self.b, "version.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": "2.0.0"}, f)
+        erros, _ = _CS.comparar(Path(self.a), Path(self.b))
+        self.assertTrue(any("feedback.html" in e for e in erros), erros)
+        self.assertTrue(any("versao do app" in e for e in erros), erros)
+
+
+class TestComparacaoDesfazEmojiCorrompidoDoPowerShell(unittest.TestCase):
+    def test_emoji_corrompido_do_docs_nao_acusa_diferenca(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as t:
+            ruim, bom = Path(t, "ruim.html"), Path(t, "bom.html")
+            bom.write_text("<p>Compartilhar 📤</p>", encoding="utf-8")
+            ruim.write_text("<p>Compartilhar ðŸ“¤</p>", encoding="utf-8")
+            self.assertEqual(_CS._norm_texto(ruim), _CS._norm_texto(bom))
+
+
+class TestIconeFonteVersionado(unittest.TestCase):
+    def test_icone_fonte_do_app_esta_no_repositorio(self):
+        self.assertTrue(os.path.exists(os.path.join("assets", "icon.png")))
+        with self.assertRaises(_MS.ErroMontagem):
+            import tempfile
+            from pathlib import Path
+            with tempfile.TemporaryDirectory() as r:
+                Path(r, "assets").mkdir()
+                _MS.preparar_build_src(Path(r), Path(r, "saida"), "2612071500")
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("ONION PAYROLL — SUITE DE TESTES AUTOMATIZADOS")
