@@ -22,6 +22,27 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.64.1] — 2026-12-07 — INFRA: BUILD DO SITE NA CI (FASE 9, PASSOS 1–2)
+
+Sem mudança no app. O site publicado continua vindo do `docs/` e do `deploy.ps1`.
+
+### 🔧 Interno
+
+- Novo `tools/montar_site.py`: monta o site como o `deploy.ps1` (build do Flet +
+  injeções no `index.html`), sem caminho gravado nem prompt, e **falha alto** se
+  alguma injeção não ocorrer, se faltar imagem referenciada ou se o `BUILD_ID` não
+  estiver dentro do `app.zip`. Copia todo `.py` de produção da raiz (sem lista fixa).
+- Novo `site/head_injection.html` e `site/body_injection.html` (HTML injetado);
+  um teste garante que são idênticos aos here-strings do `deploy.ps1`.
+- Novo `tools/comparar_site.py`: compara o site montado com o `docs/` (arquivos,
+  versão, `index.html`, código `.py` dentro do `app.zip`).
+- Novo workflow `Build do site (CI)` (manual e em branches `fase-9-*`): monta,
+  compara e guarda o artefato `site-ci`. **Não publica** no Pages.
+- Achado: o `docs/` publicado tem o emoji do banner do iOS corrompido (o PowerShell
+  5.1 lê o `deploy.ps1` como ANSI). O caminho novo (UTF-8) o corrige; a comparação
+  desfaz essa corrupção para não acusar só por ela.
+- Testes: 223 (test_main) e 40 (test_render).
+
 ## [2.64.0] — 2026-12-07 — GOOGLE ANALYTICS SÓ COM CONSENTIMENTO
 
 ### ✨ Novo

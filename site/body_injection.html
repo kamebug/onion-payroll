@@ -1,0 +1,16 @@
+<div id="onion-splash">
+  <img src="logo-loading.gif" alt="Carregando Onion Payroll">
+  <p>Carregando...</p>
+</div>
+<script>
+  (function () {
+    function esconderSplash() {
+      var splash = document.getElementById('onion-splash');
+      if (!splash) return;
+      splash.classList.add('onion-splash-hide');
+      setTimeout(function () { splash.remove(); }, 500);
+    }
+    window.addEventListener('flutter-first-frame', esconderSplash);
+    setTimeout(esconderSplash, 8000); // fallback de seguranca
+  })();
+</script>
