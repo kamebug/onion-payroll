@@ -142,7 +142,10 @@ def conferir_site(out: Path, build_id: str) -> list[str]:
 
 def rodar_flet(flet: str, build_src: Path) -> Path:
     print(f"==> flet build web (em {build_src})", flush=True)
-    r = subprocess.run([flet, "build", "web", "--base-url", BASE_URL], cwd=build_src)
+    # --yes: aceita instalar o Flutter SDK sem perguntar (na CI nao ha teclado);
+    # stdin fechado: qualquer outra pergunta falha na hora em vez de travar.
+    r = subprocess.run([flet, "build", "web", "--base-url", BASE_URL, "--yes"],
+                       cwd=build_src, stdin=subprocess.DEVNULL)
     if r.returncode != 0:
         raise ErroMontagem("flet build web falhou")
     web = build_src / "build" / "web"
