@@ -492,7 +492,7 @@ from ui_theme import (
 )  # noqa: F401
 
 # VERSÃO E BUILD
-BUILD_ID       = "2612071046"   # atualizado automaticamente pelo deploy.ps1
+BUILD_ID       = "2612071103"   # atualizado automaticamente pelo deploy.ps1
 # Versão: fonte única é o pyproject.toml. `_version.py` é gerado por
 # `python check_version.py --gen` (deploy.ps1 faz isso). NUNCA digitar aqui.
 try:
