@@ -682,7 +682,7 @@ class TestResetarTudoNaTelaDeBloqueio(unittest.TestCase):
 
 
 class TestGaNoDeployEmTextos(unittest.TestCase):
-    """O index.html (injetado pelo deploy.ps1) não pode carregar o GA sem consentimento,
+    """O index.html (injetado de site/head_injection.html) não pode carregar o GA sem consentimento,
     e os textos de privacidade não podem prometer o que deixou de ser verdade."""
 
     def _ler(self, arq):
@@ -691,7 +691,7 @@ class TestGaNoDeployEmTextos(unittest.TestCase):
 
     def test_deploy_so_carrega_o_ga_apos_o_sinal_de_consentimento(self):
         import re
-        d = self._ler("deploy.ps1")
+        d = self._ler(os.path.join("site", "head_injection.html"))
         # nenhuma tag <script src=...googletagmanager...> estática: só criada via JS
         self.assertIsNone(re.search(r'<script[^>]*src="https://www.googletagmanager', d))
         self.assertEqual(d.count("googletagmanager.com/gtag/js"), 1)
@@ -699,11 +699,6 @@ class TestGaNoDeployEmTextos(unittest.TestCase):
         # a chave e o valor lidos pelo JS são os mesmos que o app grava
         self.assertIn("var CHAVE = 'flutter." + M.GA_CONSENT_KEY + "';", d)
         self.assertIn("var VALOR = '" + M.GA_CONSENT_VALOR + "';", d)
-        # o here-string expansível do PowerShell não pode conter crase nem cifrão
-        ini = d.index('$headInjection = @"')
-        bloco = d[ini + len('$headInjection = @"'):d.index('"@', ini)]
-        self.assertNotIn("`", bloco)
-        self.assertNotIn("$", bloco)
 
     def test_textos_de_privacidade_dizem_a_mesma_coisa(self):
         import re

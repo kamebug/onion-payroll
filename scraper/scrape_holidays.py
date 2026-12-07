@@ -2,7 +2,7 @@
 Scraper de feriados nacionais japoneses — Onion Payroll
 =========================================================
 Busca o CSV oficial do Gabinete do Governo do Japão (内閣府) e gera
-docs/holidays.json no formato {"AAAA-MM": [dia1, dia2, ...]}.
+holidays.json (raiz) no formato {"AAAA-MM": [dia1, dia2, ...]}.
 
 Fonte oficial: https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv
 Formato do CSV (desde 2019): Shift-JIS, CRLF, duas colunas —
@@ -15,7 +15,7 @@ Roda semelhante ao scraper/scrape_mizuho.py do NetMikuji, mas sem
 precisar de Selenium — o CSV é servido direto, sem JavaScript.
 
 Uso: python scraper/scrape_holidays.py
-Saída: docs/holidays.json
+Saída: holidays.json
 """
 import csv
 import io
@@ -26,11 +26,9 @@ from datetime import date
 from urllib.request import urlopen, Request
 
 CSV_URL = "https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv"
-# Grava em dois lugares:
-# - raiz do projeto: fonte "oficial", sobrevive a qualquer deploy.ps1
-#   futuro (que apaga e reconstrói docs/ do zero a cada rodada)
-# - docs/: efeito imediato no site publicado, sem esperar o próximo deploy
-OUTPUT_PATHS = ["holidays.json", "docs/holidays.json"]
+# Grava na raiz do projeto: fonte "oficial". O site publicado a recebe no
+# próximo deploy pela CI (o workflow de feriados dispara o deploy).
+OUTPUT_PATHS = ["holidays.json"]
 
 # Mantém só de N anos atrás até M anos à frente — evita gerar um JSON
 # gigante com feriados de 1955 pra cá, que ninguém precisa.
@@ -113,16 +111,6 @@ def main():
     with open(OUTPUT_PATHS[0], "w", encoding="utf-8") as f:
         json.dump(holidays, f, ensure_ascii=False, indent=2)
     print(f"Salvo em {OUTPUT_PATHS[0]}")
-
-    # docs/ pode não existir localmente antes do primeiro deploy.ps1 —
-    # não falha o scraper por causa disso, só avisa.
-    docs_dir = os.path.dirname(OUTPUT_PATHS[1])
-    if os.path.isdir(docs_dir):
-        with open(OUTPUT_PATHS[1], "w", encoding="utf-8") as f:
-            json.dump(holidays, f, ensure_ascii=False, indent=2)
-        print(f"Salvo em {OUTPUT_PATHS[1]}")
-    else:
-        print(f"Aviso: pasta '{docs_dir}' não existe ainda — pulado (normal antes do 1º deploy.ps1).")
 
 
 if __name__ == "__main__":

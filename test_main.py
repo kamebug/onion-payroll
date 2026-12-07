@@ -2566,14 +2566,41 @@ class TestMontagemDoSiteBuildIdEModulos(unittest.TestCase):
 
 
 class TestMontagemDoSiteHtml(unittest.TestCase):
-    def test_injecao_reproduz_o_deploy_ps1_no_texto(self):
-        """Enquanto o deploy.ps1 existe como motor, site/*.html == seus here-strings."""
-        with open("deploy.ps1", encoding="utf-8") as f:
-            d = f.read().replace("\r\n", "\n")
-        for nome, arq in (("headInjection", "head_injection.html"),
-                          ("bodyInjection", "body_injection.html")):
-            ini = d.index("$" + nome + ' = @"\n') + len("$" + nome + ' = @"\n')
-            self.assertEqual(d[ini:d.index('\n"@', ini)] + "\n", _ler_site(arq), nome)
+    def test_site_html_injetado_tem_o_que_o_index_precisa(self):
+        head, body = _ler_site("head_injection.html"), _ler_site("body_injection.html")
+        for trecho in ('http-equiv="Cache-Control"', 'name="theme-color"', "banner.id = 'onion-install-banner'",
+                       "beforeinstallprompt"):
+            self.assertIn(trecho, head)
+        self.assertIn('id="onion-splash"', body)
+        self.assertIn("logo-loading.gif", body)
+
+    def test_deploy_ps1_e_so_atalho_e_nao_publica_nada_por_conta_propria(self):
+        with open("deploy.ps1", "rb") as f:
+            bruto = f.read()
+        self.assertTrue(all(b < 128 for b in bruto), "deploy.ps1 deve ser ASCII (PowerShell 5.1 le como ANSI)")
+        d = bruto.decode("ascii")
+        import re
+        self.assertIsNone(re.search(r"^\s*git (push|commit|add)", d, re.MULTILINE))
+        for proibido in ("Set-Content", "flet build", "FLET   ="):
+            self.assertNotIn(proibido, d)
+        self.assertIn("static.yml", d)
+
+    def test_workflow_publica_o_artefato_so_na_main_e_o_portao_vem_antes(self):
+        with open(os.path.join(".github", "workflows", "static.yml"), encoding="utf-8") as f:
+            w = f.read()
+        self.assertIn("python run_checks.py", w)
+        self.assertIn("tools/montar_site.py", w)
+        self.assertIn("path: ${{ runner.temp }}/site", w)
+        self.assertNotIn("path: 'docs'", w)
+        self.assertIn("if: github.ref == 'refs/heads/main'", w)
+        with open(os.path.join(".github", "workflows", "update-holidays.yml"), encoding="utf-8") as f:
+            h = f.read()
+        self.assertNotIn("docs/", h)
+        self.assertIn("gh workflow run static.yml", h)
+
+    def test_docs_nao_e_mais_versionado(self):
+        with open(".gitignore", encoding="utf-8") as f:
+            self.assertIn("docs/", f.read().split())
 
     def test_injetar_html_faz_todas_as_substituicoes(self):
         html = _MS.injetar_html(_INDEX_FLET.replace("\r\n", "\n"),

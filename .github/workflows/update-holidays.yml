@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # para disparar o deploy (push com GITHUB_TOKEN nao dispara workflows)
 
 jobs:
   update-holidays:
@@ -31,10 +32,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add holidays.json docs/holidays.json
+          git add holidays.json
           if git diff --cached --quiet; then
             echo "Nenhuma mudança nos feriados — nada para commitar."
           else
             git commit -m "chore: atualiza feriados nacionais (automático)"
             git push
+            # Push feito com GITHUB_TOKEN nao dispara outros workflows: publica o site daqui.
+            gh workflow run static.yml --ref main
           fi
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -67,9 +67,13 @@ Suíte automatizada (`test_main.py`) cobrindo cálculo de hora extra, ciclos de 
 
 ### Deploy GitHub Pages
 
+O site é **montado e publicado pela CI** (workflow *Deploy do site (CI)*, `.github/workflows/static.yml`): a cada push na `main` ele roda o portão de testes, faz o build do Flet (`tools/montar_site.py`) e publica no Pages. Não há mais `docs/` versionado. Para republicar a `main` atual sob demanda:
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File ".\deploy.ps1"
 ```
+
+O `deploy.ps1` é só um atalho: confere que a `main` local está limpa e igual ao GitHub, roda o portão e dispara o workflow (com `gh` instalado, acompanha; sem ele, abre a página do workflow).
 
 ---
 
@@ -235,14 +239,16 @@ Histórica é simplesmente a média dos valores em ¥ já registrados.
 Onion Payroll/
 ├── main.py
 ├── test_main.py
-├── deploy.ps1
+├── deploy.ps1                ← atalho que dispara o deploy da CI
+├── tools/montar_site.py      ← monta o site (usado pela CI)
+├── site/                     ← HTML injetado no index.html
 ├── requirements.txt
 ├── pyproject.toml
 ├── README.md
 ├── CHANGELOG.md
 ├── manutencao.html
 ├── assets/
-└── docs/                     ← build PWA (gerado pelo deploy.ps1)
+└── (o build PWA é gerado pela CI e publicado no Pages; não fica no repositório)
 ```
 
 ---

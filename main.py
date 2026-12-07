@@ -37,7 +37,7 @@ class _ValueHolder:
 # ────────────────────────────────────
 # O motor de cálculo puro vive em payroll_calc.py (sem dependência de Flet).
 # main.py reexporta os mesmos nomes, então o restante do app não muda.
-# payroll_calc.py PRECISA constar na lista de cópia do deploy.ps1 (run_checks verifica).
+# payroll_calc.py entra no build automaticamente (tools/montar_site.py copia todo .py de produção).
 from payroll_calc import (
     shisha_gofuuu,
     normalize_hhmm,
@@ -440,7 +440,7 @@ async def boot_load_storage(page: ft.Page):
 # ─────────────────────────────────────────────
 
 # Cores, escala e helpers de layout moram em ui_theme.py (Fase 6.0); main.py
-# reexporta os mesmos nomes. ui_theme.py PRECISA constar na copia do deploy.ps1.
+# reexporta os mesmos nomes. ui_theme.py entra no build automaticamente (tools/montar_site.py).
 from ui_theme import (
     GRAY_50,
     GRAY_100,
@@ -492,9 +492,9 @@ from ui_theme import (
 )  # noqa: F401
 
 # VERSÃO E BUILD
-BUILD_ID       = "2612071103"   # atualizado automaticamente pelo deploy.ps1
+BUILD_ID       = "2612071103"   # gravado pela CI (tools/montar_site.py)
 # Versão: fonte única é o pyproject.toml. `_version.py` é gerado por
-# `python check_version.py --gen` (deploy.ps1 faz isso). NUNCA digitar aqui.
+# `python check_version.py --gen` (a CI e o run_checks fazem isso). NUNCA digitar aqui.
 try:
     from _version import __version__ as APP_VERSION
 except Exception:  # fallback seguro: app abre mesmo sem o arquivo gerado
@@ -1073,7 +1073,7 @@ async def main(page: ft.Page):
     # sem travar o usuário definitivamente sem saída).
     # Fase 8: o aviso agora declara o Google Analytics e tem versão. Quem aceitou
     # uma versão antiga vê o aviso novo UMA vez (mudança de termos); o GA só
-    # carrega depois do aceite da versão vigente (ver index.html / deploy.ps1).
+    # carrega depois do aceite da versão vigente (ver index.html / site/head_injection.html).
     if disclaimer_vigente(settings):
         gravar_consentimento_ga(page)   # idempotente: religa o sinal se o navegador o perdeu
         _iniciar_app_com_pin()

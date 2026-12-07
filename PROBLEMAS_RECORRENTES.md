@@ -109,7 +109,7 @@ em `build_settings_tab()`, `build_help_tab()`, ou qualquer outra função
 
 **Versionado desde a Fase 4:** esse teste agora vive no repositório, em
 `test_render.py` (`python test_render.py`), e roda dentro do
-`run_checks.py` — portanto no CI e no `deploy.ps1`. Usa um Flet falso
+`run_checks.py` — portanto no CI e no atalho `deploy.ps1`. Usa um Flet falso
 próprio (não precisa do Flet instalado; o import real leva minutos e o
 `main.py` chama `ft.app(...)` ao ser importado). Um teste do próprio
 arquivo obriga a cobrir todo `build_*_tab` novo.
@@ -220,13 +220,15 @@ carregamento, seguindo exatamente o que está declarado em
     com 422. Se o campo for opcional, **omitir a chave inteira** do
     JSON quando vazio, nunca mandar um valor placeholder nesse nome
     específico de campo
-16. **Referências de arquivo dentro do HTML injetado pelo `deploy.ps1`**
+16. **Referências de arquivo dentro do HTML injetado (hoje `site/*.html`, aplicado por `tools/montar_site.py`)**
     (banner de instalação, tags `<img>`, etc.) **não são conferidas em
     lugar nenhum automaticamente** — um nome de arquivo digitado errado
     (ex: `apple-touch-icon-192.png`, que nunca existiu; o Flet gera
     `Icon-192.png`) só aparece como ícone genérico quebrado, sem
-    nenhum erro, warning, ou aviso no deploy. Depois de qualquer
-    mudança em referência de ícone/imagem no `deploy.ps1`, **conferir
+    nenhum erro, warning, ou aviso no deploy. (Desde a Fase 9 o
+    `montar_site.py` confere que cada imagem referenciada existe e
+    reprova o build se faltar.) Depois de qualquer
+    mudança em referência de ícone/imagem no `site/*.html`, **conferir
     visualmente em produção** (não só que o deploy "terminou sem
     erro") — mesma lição do item #13, mas pra HTML customizado em vez
     de `pyproject.toml`
