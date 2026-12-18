@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 66
+TESTES_ESPERADOS = 67
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -1008,6 +1008,21 @@ class TestPaletasEPersonalizacao(unittest.TestCase):
             self.assertEqual(page.overlay[0].bgcolor, self.ui.PALETA_CLARA["SCRIM"])
         finally:
             self.ui.set_theme("dark")
+
+    def test_main_fora_do_sys_modules_se_atualiza_sozinho(self):
+        """Bug do celular (v2.66.2): o Flet roda o main.py via runpy, fora de
+        sys.modules; o set_theme() não o alcançava e o fundo ficava escuro."""
+        guardados = {n: sys.modules.pop(n) for n in ("main", "__main__") if sys.modules.get(n) is M}
+        try:
+            self.ui.set_theme("light")
+            self.assertEqual(M.BG_DEEP, self.ui.PALETA_ESCURA["BG_DEEP"])   # não alcançado
+            M._sincronizar_tokens()
+            self.assertEqual(M.BG_DEEP, self.ui.PALETA_CLARA["BG_DEEP"])
+            self.assertEqual(M.SCRIM, self.ui.PALETA_CLARA["SCRIM"])
+        finally:
+            sys.modules.update(guardados)
+            self.ui.set_theme("dark")
+            M._sincronizar_tokens()
 
     def test_fundo_claro_e_cinza_e_cartao_branco(self):
         pal = self.ui.PALETA_CLARA
