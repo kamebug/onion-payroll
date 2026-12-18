@@ -36,6 +36,8 @@ from ui_theme import (
     TEXT_CELL,
     TEXT_HINT,
     TEXT_INPUT,
+    ACCENT_TEXT,
+    fs,
 )
 
 
@@ -107,7 +109,7 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
         panel = ft.Container(
             content=ft.Column(controls=[
                 ft.Row(controls=[
-                    ft.Text("Adicionar Feriado Corporativo", size=13,
+                    ft.Text("Adicionar Feriado Corporativo", size=fs(13),
                             color=TEXT_PRIMARY, weight=ft.FontWeight.W_700,
                             expand=True),
                     ft.TextButton("✕", on_click=_close_ov,
@@ -195,7 +197,7 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
                     e.control.update()
 
             cells.append(ft.Container(
-                content=ft.Text(str(d), size=9, color=num_c,
+                content=ft.Text(str(d), size=fs(9), color=num_c,
                                 text_align=ft.TextAlign.CENTER,
                                 weight=ft.FontWeight.W_700 if is_corp else ft.FontWeight.NORMAL),
                 bgcolor=bg_c, border_radius=4,
@@ -216,9 +218,9 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
             content=ft.Column(controls=[
                 ft.Row(controls=[
                     ft.Text(f"{month_names_jp[m-1]} {month_names_pt[m-1]}",
-                            size=11, color=ACCENT_LITE,
+                            size=fs(11), color=ACCENT_LITE,
                             weight=ft.FontWeight.W_700),
-                    ft.Text(f"🟧 {corp_count}", size=10, color="#F59E0B")
+                    ft.Text(f"🟧 {corp_count}", size=fs(10), color="#F59E0B")
                     if corp_count else ft.Container(),
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 *rows,
@@ -233,13 +235,13 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
     instruction = ft.Container(
         content=ft.Text(
             "Toque em qualquer dia para marcar/desmarcar como feriado corporativo 🟧",
-            size=11, color=TEXT_MUTED, text_align=ft.TextAlign.CENTER,
+            size=fs(11), color=TEXT_MUTED, text_align=ft.TextAlign.CENTER,
         ),
         padding=ft.Padding(left=8, right=8, top=4, bottom=4),
     )
 
     # ── Buscar feriados-empresa.csv publicado no repositório ──────────
-    fetch_status = ft.Text("", size=11, color=TEXT_MUTED,
+    fetch_status = ft.Text("", size=fs(11), color=TEXT_MUTED,
                             text_align=ft.TextAlign.CENTER)
 
     def _buscar_feriados_empresa(_=None):
@@ -284,19 +286,19 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
         controls=[
             ft.Row(controls=[
                 ft.TextButton("‹", on_click=_prev_year,
-                              style=ft.ButtonStyle(color=ACCENT)),
+                              style=ft.ButtonStyle(color=ACCENT_TEXT)),
                 ft.Text(f"Feriados Corporativos {view_year}",
-                        size=15, color=TEXT_PRIMARY,
+                        size=fs(15), color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_700, expand=True,
                         text_align=ft.TextAlign.CENTER),
                 ft.TextButton("›", on_click=_next_year,
-                              style=ft.ButtonStyle(color=ACCENT)),
+                              style=ft.ButtonStyle(color=ACCENT_TEXT)),
             ]),
             instruction,
             fetch_empresa_btn,
             ft.Container(
                 content=ft.Text(f"Total: {total_corp} dia(s) em {view_year}",
-                                size=12, color="#F59E0B",
+                                size=fs(12), color="#F59E0B",
                                 text_align=ft.TextAlign.CENTER),
                 visible=total_corp > 0,
             ),

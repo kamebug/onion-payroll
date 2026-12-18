@@ -54,6 +54,8 @@ from ui_theme import (
     SAT_TEXT,
     TEXT_HINT,
     TEXT_INPUT,
+    ACCENT_TEXT,
+    fs,
 )
 
 
@@ -98,15 +100,15 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
         ]
         status_desc = ft.Text(
             next((d for k, _, _, d in STATUS_OPCOES if k == status_dd.value), ""),
-            size=10, color=TEXT_MUTED,
+            size=fs(10), color=TEXT_MUTED,
         )
-        status_label = ft.Text("Status", size=12, color=TEXT_HINT)
+        status_label = ft.Text("Status", size=fs(12), color=TEXT_HINT)
 
         def _status_btn_content(pt, jp, ativo):
             cor = "#121212" if ativo else TEXT_PRIMARY
-            controls = [ft.Text(pt, size=12, weight=ft.FontWeight.W_600, color=cor)]
+            controls = [ft.Text(pt, size=fs(12), weight=ft.FontWeight.W_600, color=cor)]
             if jp:
-                controls.append(ft.Text(jp, size=9, color=cor if ativo else TEXT_MUTED))
+                controls.append(ft.Text(jp, size=fs(9), color=cor if ativo else TEXT_MUTED))
             return ft.Column(controls=controls, spacing=0, tight=True,
                               horizontal_alignment=ft.CrossAxisAlignment.CENTER)
 
@@ -149,7 +151,7 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
             label="有休 em Feriado",
             value=ov.get("yukyu_on_holiday", False),
             active_color=ACCENT,
-            label_text_style=ft.TextStyle(color=TEXT_SECONDARY, size=11),
+            label_text_style=ft.TextStyle(color=TEXT_SECONDARY, size=fs(11)),
         )
         extra_min_f = ft.TextField(
             label="延長 Minutos extras solicitados",
@@ -158,7 +160,7 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
             keyboard_type=ft.KeyboardType.NUMBER,
             bgcolor=BG_SURFACE, color=TEXT_PRIMARY,
             border_color=BORDER, focused_border_color=ACCENT,
-            label_style=ft.TextStyle(color=TEXT_SECONDARY, size=11),
+            label_style=ft.TextStyle(color=TEXT_SECONDARY, size=fs(11)),
         )
         abono_f = ft.TextField(
             label="Abono / Vale / Bico extra (¥)",
@@ -167,11 +169,11 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
             keyboard_type=ft.KeyboardType.NUMBER,
             bgcolor=BG_SURFACE, color=TEXT_PRIMARY,
             border_color=BORDER, focused_border_color=ACCENT,
-            label_style=ft.TextStyle(color=TEXT_SECONDARY, size=11),
+            label_style=ft.TextStyle(color=TEXT_SECONDARY, size=fs(11)),
         )
 
         ov_ref = [None]
-        preview_text = ft.Text("", size=11, color=ACCENT_LITE)
+        preview_text = ft.Text("", size=fs(11), color=ACCENT_LITE)
 
         def _close(_=None):
             if ov_ref[0] in page.overlay:
@@ -388,10 +390,10 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
                 _jp_name, _romaji_name, _pt_name = _hol_names
                 hol_text = ft.Container(
                     content=ft.Column(controls=[
-                        ft.Text(f"🏮 {_jp_name}", size=13,
+                        ft.Text(f"🏮 {_jp_name}", size=fs(13),
                                 weight=ft.FontWeight.W_700, color=HOL_COLOR),
-                        ft.Text(_romaji_name, size=11, color="#6B4A4A", italic=True),
-                        ft.Text(_pt_name, size=12, color="#3D2020",
+                        ft.Text(_romaji_name, size=fs(11), color="#6B4A4A", italic=True),
+                        ft.Text(_pt_name, size=fs(12), color="#3D2020",
                                 weight=ft.FontWeight.W_600),
                     ], spacing=2, tight=True),
                     visible=True,
@@ -404,14 +406,14 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
                 # fora do range 2025-2026 da tabela de nomes) — mostra
                 # só o rótulo genérico, sem nome específico.
                 hol_text = ft.Container(
-                    content=ft.Text("🏮 Feriado Nacional", size=11, color=DANGER),
+                    content=ft.Text("🏮 Feriado Nacional", size=fs(11), color=DANGER),
                     visible=True,
                     padding=ft.Padding(left=8, right=8, top=4, bottom=4),
                     bgcolor="#FEE2E2", border_radius=8,
                 )
         elif _is_corp_hol:
             hol_text = ft.Container(
-                content=ft.Text("🏭 Feriado da Empresa", size=11, color=DANGER),
+                content=ft.Text("🏭 Feriado da Empresa", size=fs(11), color=DANGER),
                 visible=True,
                 padding=ft.Padding(left=8, right=8, top=4, bottom=4),
                 bgcolor="#FEE2E2", border_radius=8,
@@ -431,7 +433,7 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
                 # Título
                 ft.Row(controls=[
                     ft.Text(f"{view_year}/{view_month:02d}/{day_num:02d}{_hol_label} — Ponto",
-                            size=13, color=TEXT_PRIMARY,
+                            size=fs(13), color=TEXT_PRIMARY,
                             weight=ft.FontWeight.W_700, expand=True),
                     ft.TextButton("✕", on_click=_close,
                                   style=ft.ButtonStyle(color=TEXT_SECONDARY)),
@@ -617,7 +619,7 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
             if indicator == "🏭":
                 vertical_emoji.append(_emoji_badge("🏭"))
             else:
-                other_badges.append(ft.Text(indicator, size=scaled(7), color="#FFFFFF"))
+                other_badges.append(ft.Text(indicator, size=fs(scaled(7)), color="#FFFFFF"))
         # v2.59.10: 🎌 removido — feriado nacional já é sinalizado pela
         # borda vermelha ao redor da célula inteira (HOL_COLOR, ver
         # abaixo), que é independente e sempre visível; o badge era
@@ -626,9 +628,9 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
         # antes só apareciam vasculhando o modal dia a dia, sem NENHUM
         # sinal no calendário.
         if day_extra_min > 0:
-            other_badges.append(ft.Text("延", size=scaled(7), color="#FFFFFF"))
+            other_badges.append(ft.Text("延", size=fs(scaled(7)), color="#FFFFFF"))
         if day_abono != 0:
-            other_badges.append(ft.Text("¥", size=scaled(7), color="#FFFFFF"))
+            other_badges.append(ft.Text("¥", size=fs(scaled(7)), color="#FFFFFF"))
 
         emoji_col = (
             ft.Column(controls=vertical_emoji, spacing=1, tight=True,
@@ -661,7 +663,7 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
         # não esticado) — grupo sempre igualmente compacto com 1 ou 2
         # dígitos, sem precisar de largura reservada nem lógica condicional.
         _top_row_controls = [
-            ft.Text(str(day_num), size=scaled(14),
+            ft.Text(str(day_num), size=fs(scaled(14)),
                     color=num_color, weight=ft.FontWeight.W_800),
         ]
         if emoji_col:
@@ -704,7 +706,7 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
                      TEXT_PRIMARY, TEXT_PRIMARY, TEXT_PRIMARY, SAT_TEXT]
     header_row    = ft.Row(
         controls=[ft.Container(
-            content=ft.Text(d, size=scaled(11), color=day_colors[i],
+            content=ft.Text(d, size=fs(scaled(11)), color=day_colors[i],
                             text_align=ft.TextAlign.CENTER,
                             weight=ft.FontWeight.W_700),
             width=scaled(46)) for i, d in enumerate(day_names)],
@@ -743,11 +745,11 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
 
     nav_row = ft.Row(
         controls=[
-            ft.TextButton("‹", on_click=_go_prev, style=ft.ButtonStyle(color=ACCENT)),
-            ft.Text(f"{view_year}/{view_month:02d}", size=16, color=TEXT_PRIMARY,
+            ft.TextButton("‹", on_click=_go_prev, style=ft.ButtonStyle(color=ACCENT_TEXT)),
+            ft.Text(f"{view_year}/{view_month:02d}", size=fs(16), color=TEXT_PRIMARY,
                     weight=ft.FontWeight.W_700, expand=True,
                     text_align=ft.TextAlign.CENTER),
-            ft.TextButton("›", on_click=_go_next, style=ft.ButtonStyle(color=ACCENT)),
+            ft.TextButton("›", on_click=_go_next, style=ft.ButtonStyle(color=ACCENT_TEXT)),
         ],
     )
 
@@ -758,7 +760,7 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
                 bgcolor=color, border_radius=3,
                 border=ft.Border.all(1, LEG_BORDER),
             ),
-            ft.Text(label, size=scaled(10), color=TEXT_INPUT,
+            ft.Text(label, size=fs(scaled(10)), color=TEXT_INPUT,
                     weight=ft.FontWeight.W_600),
         ], spacing=5, tight=True)
 
@@ -798,7 +800,7 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
         if _grupo_ref and _grupo_ref != _grupo_atual:
             _badge_txt += f"  (calculada a partir do Grupo {_grupo_ref})"
         group_badge = ft.Container(
-            content=ft.Text(_badge_txt, size=11, color=ACCENT, weight=ft.FontWeight.W_600),
+            content=ft.Text(_badge_txt, size=fs(11), color=ACCENT_TEXT, weight=ft.FontWeight.W_600),
             padding=ft.Padding(left=8, right=8, top=4, bottom=4),
             bgcolor=BG_TINT, border_radius=6,
             margin=ft.Padding(left=0, right=0, top=0, bottom=4),
@@ -816,10 +818,10 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
     presenca_bar = ft.Container(
         content=ft.Column(controls=[
             ft.Row(controls=[
-                ft.Text("📋 Assiduidade do Mês", size=11, color=TEXT_SECONDARY,
+                ft.Text("📋 Assiduidade do Mês", size=fs(11), color=TEXT_SECONDARY,
                         weight=ft.FontWeight.W_600, expand=True),
                 ft.Text(f"{_pct_atual:.1f}% (limite {_limiar_pct:.0f}%)",
-                        size=11, color=_cor_presenca, weight=ft.FontWeight.W_700),
+                        size=fs(11), color=_cor_presenca, weight=ft.FontWeight.W_700),
             ]),
             ft.Container(
                 height=10, border_radius=5, bgcolor=BORDER,

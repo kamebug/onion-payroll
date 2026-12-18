@@ -33,6 +33,8 @@ from ui_theme import (
     BORDER,
     TEXT_HINT,
     TEXT_INPUT,
+    ACCENT_TEXT,
+    fs,
 )
 
 
@@ -51,8 +53,8 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                 label=lbl, value=val, keyboard_type=kb,
                 bgcolor=BG_INPUT, color=TEXT_INPUT,
                 border_color=BORDER, focused_border_color=ACCENT_FOCUS,
-                label_style=ft.TextStyle(color=TEXT_HINT, size=9),
-                text_size=13, dense=True, expand=1,
+                label_style=ft.TextStyle(color=TEXT_HINT, size=fs(9)),
+                text_size=fs(13), dense=True, expand=1,
             )
 
         def _tf_obrigatorio(lbl, kb=ft.KeyboardType.NUMBER, val=""):
@@ -62,13 +64,13 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                 bgcolor=BG_TINT, color=TEXT_INPUT,
                 border_color=ACCENT, focused_border_color=ACCENT,
                 border_width=2,
-                label_style=ft.TextStyle(color=ACCENT, size=9, weight=ft.FontWeight.W_700),
-                text_size=13, dense=True, expand=1,
+                label_style=ft.TextStyle(color=ACCENT_TEXT, size=fs(9), weight=ft.FontWeight.W_700),
+                text_size=fs(13), dense=True, expand=1,
             )
 
         def _sec(t, color=ACCENT_LITE):
             return ft.Container(
-                content=ft.Text(t, size=11, color=color,
+                content=ft.Text(t, size=fs(11), color=color,
                                 weight=ft.FontWeight.W_700),
                 padding=ft.Padding(left=0, right=0, top=8, bottom=2),
             )
@@ -326,13 +328,13 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                 ft.Container(
                     content=ft.Column(controls=[
                         ft.Text("⭐ OBRIGATÓRIO — necessário para o cálculo",
-                                size=10, color=ACCENT, weight=ft.FontWeight.W_700),
+                                size=fs(10), color=ACCENT_TEXT, weight=ft.FontWeight.W_700),
                         ft.Text("É o \"控除合計\" (total de descontos) impresso "
                                 "no seu holerite real. Depois de salvo, esse "
                                 "valor passa a aparecer na aba 📊 Holerite "
                                 "desse mês como \"📋 Registro real\", no lugar "
                                 "da previsão (Média Histórica/Fixo).",
-                                size=9, color=TEXT_MUTED),
+                                size=fs(9), color=TEXT_MUTED),
                         ft.Container(f_ded,
                             padding=ft.Padding(left=0, right=14, top=0, bottom=0)),
                     ], spacing=4, tight=True),
@@ -346,7 +348,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                 ft.Container(
                     content=ft.Text(
                         "Os campos abaixo são opcionais — apenas para seu registro pessoal.",
-                        size=10, color=TEXT_MUTED,
+                        size=fs(10), color=TEXT_MUTED,
                     ),
                     padding=ft.Padding(left=0, right=0, top=0, bottom=6),
                 ),
@@ -370,7 +372,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                         "antigo do seu histórico, com o valor ANTIGO — "
                         "isso cobre todos os meses entre ele e o "
                         "aumento, sem precisar preencher mês a mês.",
-                        size=9, color=TEXT_MUTED,
+                        size=fs(9), color=TEXT_MUTED,
                     ),
                     padding=ft.Padding(left=0, right=0, top=0, bottom=6),
                 ),
@@ -387,7 +389,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                         "diferente de deixar em branco. Sem nenhum "
                         "marco em nenhum mês, o app usa o valor atual "
                         "de ⚙️ Config pra todo mundo, como sempre foi.",
-                        size=9, color=TEXT_MUTED,
+                        size=fs(9), color=TEXT_MUTED,
                     ),
                     padding=ft.Padding(left=0, right=0, top=0, bottom=6),
                 ),
@@ -426,7 +428,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                 controls=[
                     ft.Row(controls=[
                         ft.Text("給与明細 Registrar Holerite Real",
-                                size=13, color=TEXT_PRIMARY,
+                                size=fs(13), color=TEXT_PRIMARY,
                                 weight=ft.FontWeight.W_700, expand=True),
                         ft.TextButton("✕", on_click=_close,
                                       style=ft.ButtonStyle(color=TEXT_SECONDARY)),
@@ -435,7 +437,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                         content=ft.Text(
                             "⭐ Só o Total de Desconto é obrigatório para calcular o desconto histórico. "
                             "Os demais são opcionais — apenas para seu registro pessoal.",
-                            size=10, color=TEXT_MUTED,
+                            size=fs(10), color=TEXT_MUTED,
                         ),
                         padding=ft.Padding(left=0, right=0, top=2, bottom=4),
                     ),
@@ -496,30 +498,30 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
         return ft.Container(
             content=ft.Column(controls=[
                 ft.Row(controls=[
-                    ft.Text(e.get("month",""), size=13,
+                    ft.Text(e.get("month",""), size=fs(13),
                             color=ACCENT_LITE, weight=ft.FontWeight.W_700),
-                    ft.Text("✏️", size=12, color=TEXT_MUTED),
+                    ft.Text("✏️", size=fs(12), color=TEXT_MUTED),
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 ft.Row(controls=[
                     ft.Column(controls=[
-                        ft.Text("総支給額 Bruto", size=9, color=TEXT_MUTED),
-                        ft.Text(yen(g), size=12, color=YEN_GOLD,
+                        ft.Text("総支給額 Bruto", size=fs(9), color=TEXT_MUTED),
+                        ft.Text(yen(g), size=fs(12), color=YEN_GOLD,
                                 weight=ft.FontWeight.W_700),
                     ], spacing=1, tight=True),
                     ft.Column(controls=[
-                        ft.Text("控除合計 Desc.", size=9, color=TEXT_MUTED),
-                        ft.Text(yen(d), size=12, color=DANGER,
+                        ft.Text("控除合計 Desc.", size=fs(9), color=TEXT_MUTED),
+                        ft.Text(yen(d), size=fs(12), color=DANGER,
                                 weight=ft.FontWeight.W_700),
                     ], spacing=1, tight=True,
                       horizontal_alignment=ft.CrossAxisAlignment.CENTER),
                     ft.Column(controls=[
-                        ft.Text("差引支給額 Líq.", size=9, color=TEXT_MUTED),
-                        ft.Text(yen(n), size=12, color=SUCCESS,
+                        ft.Text("差引支給額 Líq.", size=fs(9), color=TEXT_MUTED),
+                        ft.Text(yen(n), size=fs(12), color=SUCCESS,
                                 weight=ft.FontWeight.W_700),
                     ], spacing=1, tight=True,
                       horizontal_alignment=ft.CrossAxisAlignment.END),
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-                ft.Text(sub_txt, size=10, color=TEXT_MUTED) if sub_txt else ft.Container(height=0),
+                ft.Text(sub_txt, size=fs(10), color=TEXT_MUTED) if sub_txt else ft.Container(height=0),
             ], spacing=4, tight=True),
             bgcolor=BG_CARD, border_radius=16,
             padding=12, margin=4,
@@ -534,14 +536,14 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
     avg_widget = ft.Container(
         content=ft.Column(
             controls=[
-                ft.Text("Desconto Médio", size=11, color=TEXT_SECONDARY,
+                ft.Text("Desconto Médio", size=fs(11), color=TEXT_SECONDARY,
                         text_align=ft.TextAlign.CENTER),
                 ft.Text(
                     yen(round(avg_deducao)) if avg_deducao else "— Sem dados ainda",
-                    size=28, color=ACCENT_LITE, weight=ft.FontWeight.W_800,
+                    size=fs(28), color=ACCENT_LITE, weight=ft.FontWeight.W_800,
                     text_align=ft.TextAlign.CENTER,
                 ),
-                ft.Text("Usado para prever descontos na aba Holerite", size=10,
+                ft.Text("Usado para prever descontos na aba Holerite", size=fs(10),
                         color=TEXT_MUTED, text_align=ft.TextAlign.CENTER),
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -554,7 +556,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
 
     empty = ft.Container(
         content=ft.Text("Sem histórico ainda.\nToque em 'Registrar Holerite Real' para começar.",
-                        size=13, color=TEXT_MUTED, text_align=ft.TextAlign.CENTER),
+                        size=fs(13), color=TEXT_MUTED, text_align=ft.TextAlign.CENTER),
         padding=32, alignment=ft.Alignment(0, 0),
     )
 
@@ -562,7 +564,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
         controls=[
             ft.Row(
                 controls=[
-                    ft.Text("給与明細 Histórico", size=16, color=TEXT_PRIMARY,
+                    ft.Text("給与明細 Histórico", size=fs(16), color=TEXT_PRIMARY,
                             weight=ft.FontWeight.W_700, expand=True),
                     ft.FilledButton("+ Registrar Holerite Real",
                                     on_click=open_log_modal,
@@ -575,7 +577,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                     "💡 Use o mês a que se refere o trabalho (ex: o holerite "
                     "que você recebe em julho normalmente é do trabalho de junho — "
                     "registre como '2026-06').",
-                    size=10, color=TEXT_MUTED,
+                    size=fs(10), color=TEXT_MUTED,
                 ),
                 padding=ft.Padding(left=0, right=0, top=2, bottom=6),
             ),

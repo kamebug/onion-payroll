@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 53
+TESTES_ESPERADOS = 61
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -255,7 +255,7 @@ class TestBaseVisualReexportada(unittest.TestCase):
             if isinstance(n, ast.FunctionDef):
                 nomes.append(n.name)
             elif isinstance(n, ast.Assign):
-                nomes += [t.id for t in n.targets if isinstance(t, ast.Name) and t.id != "SCALE"]
+                nomes += [t.id for t in n.targets if isinstance(t, ast.Name) and t.id not in ("SCALE", "FONT_SCALE")]
         self.assertGreaterEqual(len(nomes), 45)
         for nome in nomes:
             with self.subTest(nome=nome):
@@ -878,6 +878,123 @@ class TestDeslizeDeMes(unittest.TestCase):
         raiz = construir("build_help_tab", montar_estado())
         textos = " ".join(str(getattr(c, "value", "") or "") for c in percorrer(raiz))
         self.assertIn("Trocar de Mês Deslizando", textos)
+
+def _luminancia(hexcor: str) -> float:
+    def canal(c):
+        c = c / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (int(hexcor[i:i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b)
+
+
+def _contraste(a: str, b: str) -> float:
+    la, lb = sorted((_luminancia(a), _luminancia(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+class TestPaletasEPersonalizacao(unittest.TestCase):
+    """v2.66: temas (claro/escuro/Nord/Dracula/Gruvbox) e tamanho da interface."""
+
+    # (texto, fundos em que ele aparece) — mínimo WCAG AA 4,5:1
+    PARES = (
+        ("TEXT_PRIMARY", ("BG_DEEP", "BG_CARD", "BG_SURFACE")),
+        ("TEXT_SECONDARY", ("BG_DEEP", "BG_CARD")),
+        ("TEXT_MUTED", ("BG_DEEP", "BG_CARD")),
+        ("TEXT_HINT", ("BG_CARD", "BG_INPUT")),
+        ("TEXT_INPUT", ("BG_INPUT", "BG_CARD")),
+        ("ACCENT_LITE", ("BG_DEEP", "BG_CARD")),
+        ("ACCENT_TEXT", ("BG_DEEP", "BG_CARD")),
+        ("SUCCESS", ("BG_DEEP", "BG_CARD")),
+        ("WARNING", ("BG_DEEP", "BG_CARD")),
+        ("DANGER", ("BG_DEEP", "BG_CARD")),
+        ("YEN_GOLD", ("BG_DEEP", "BG_CARD")),
+        ("TEXT_SOFT", ("BG_CODE", "BG_PANEL", "BG_CARD")),
+        ("TEXT_SOFT2", ("BG_CODE", "BG_PANEL", "BG_CARD")),
+        ("TEXT_DIM", ("BG_CODE", "BG_PANEL", "BG_CARD")),
+        ("TEXT_CELL", ("BG_CELL", "BG_CELL_ALT")),
+        ("SAT_TEXT", ("BG_CELL", "BG_CELL_ALT")),
+        ("SUN_TEXT", ("BG_CELL", "BG_CELL_ALT")),
+        ("TEXT_PRIMARY", ("BG_TINT",)),
+    )
+
+    def setUp(self):
+        import ui_theme
+        self.ui = ui_theme
+        self.addCleanup(ui_theme.set_theme, "dark")
+        self.addCleanup(ui_theme.set_font_scale, 1.0)
+
+    def test_toda_paleta_tem_todos_os_tokens_em_hexadecimal(self):
+        self.assertGreaterEqual(len(self.ui.PALETAS), 5)
+        for nome, pal in self.ui.PALETAS.items():
+            with self.subTest(tema=nome):
+                self.assertEqual(set(pal), set(self.ui.TOKENS_TEMA))
+                for tok, v in pal.items():
+                    self.assertRegex(v, r"^#[0-9a-fA-F]{6}$", tok)
+
+    def test_contraste_minimo_aa_nas_paletas_novas(self):
+        for nome, pal in self.ui.PALETAS.items():
+            if nome == "dark":      # a escura é a de sempre: não muda
+                continue
+            for texto, fundos in self.PARES:
+                for fundo in fundos:
+                    with self.subTest(tema=nome, texto=texto, fundo=fundo):
+                        self.assertGreaterEqual(_contraste(pal[texto], pal[fundo]), 4.5)
+
+    def test_temas_disponiveis_batem_com_as_paletas(self):
+        ids = [i for i, _ in self.ui.TEMAS_DISPONIVEIS]
+        self.assertEqual(set(ids), set(self.ui.PALETAS))
+        self.assertEqual(ids[0], "dark")
+        self.assertTrue(self.ui.tema_e_claro("light"))
+        self.assertFalse(self.ui.tema_e_claro("nord"))
+
+    def test_aplicar_aparencia_troca_e_volta(self):
+        self.ui.aplicar_aparencia({"theme": "light", "ui_font_scale": 1.3})
+        self.assertEqual(self.ui.tema_atual(), "light")
+        self.assertEqual(self.ui.BG_CARD, "#FFFFFF")
+        self.assertEqual(M.BG_CARD, "#FFFFFF")          # main.py acompanha
+        self.assertEqual(self.ui.fs(14), 18)
+        self.ui.aplicar_aparencia({})                   # sem campos = padrão
+        self.assertEqual(self.ui.tema_atual(), "dark")
+        self.assertEqual(self.ui.fs(14), 14)
+
+    def test_valores_invalidos_caem_no_padrao(self):
+        self.ui.aplicar_aparencia({"theme": "neon", "ui_font_scale": 9})
+        self.assertEqual(self.ui.tema_atual(), "dark")
+        self.assertEqual(self.ui.fs(10), 10)
+        self.ui.aplicar_aparencia({"theme": None, "ui_font_scale": "abc"})
+        self.assertEqual(self.ui.fs(10), 10)
+
+    def test_padroes_de_settings_nao_mudam_o_app(self):
+        self.assertEqual(M.DEFAULT_SETTINGS["theme"], "dark")
+        self.assertEqual(M.DEFAULT_SETTINGS["ui_font_scale"], 1.0)
+
+    def test_botao_abre_a_janela_e_escolher_tema_salva_e_repinta(self):
+        st = montar_estado()
+        page = pagina_falsa()
+        chamadas = []
+        raiz = M.build_settings_tab(page, st, lambda: chamadas.append("refresh"))
+        achar_botao(raiz, "🎨 Personalizar aparência").on_click(None)
+        self.assertEqual(len(page.overlay), 1)
+        for rotulo in ("✓ Escuro", "Claro", "Nord", "Dracula", "Gruvbox",
+                       "✓ Padrão", "Médio", "Grande"):
+            achar_botao(page.overlay[0], rotulo)
+        achar_botao(page.overlay[0], "Claro").on_click(None)
+        self.assertEqual(st["settings"]["theme"], "light")
+        self.assertEqual(chamadas, ["refresh"])
+        self.assertEqual(len(page.overlay), 1)          # reaberta, sem duplicar
+        achar_botao(page.overlay[0], "Grande").on_click(None)
+        self.assertEqual(st["settings"]["ui_font_scale"], 1.3)
+        self.assertEqual(chamadas, ["refresh", "refresh"])
+
+    def test_escolher_o_que_ja_esta_ativo_nao_faz_nada(self):
+        st = montar_estado()
+        page = pagina_falsa()
+        chamadas = []
+        raiz = M.build_settings_tab(page, st, lambda: chamadas.append("refresh"))
+        achar_botao(raiz, "🎨 Personalizar aparência").on_click(None)
+        achar_botao(page.overlay[0], "✓ Escuro").on_click(None)
+        self.assertEqual(chamadas, [])
+
 
 class TestInfraTema(unittest.TestCase):
     """PR B: infraestrutura de tema. O tema escuro tem de ser identico ao antigo."""

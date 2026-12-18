@@ -32,6 +32,8 @@ from ui_theme import (
     TEXT_HINT,
     TEXT_SOFT,
     TEXT_SOFT2,
+    ACCENT_TEXT,
+    fs,
 )
 
 
@@ -44,30 +46,30 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
 
     def _title(t):
         return ft.Container(
-            content=ft.Text(t, size=15, color=YEN_GOLD,
+            content=ft.Text(t, size=fs(15), color=YEN_GOLD,
                             weight=ft.FontWeight.W_800),
             padding=ft.Padding(left=0, right=0, top=12, bottom=4),
         )
 
     def _sec(t):
         return ft.Container(
-            content=ft.Text(t, size=12, color=ACCENT_LITE,
+            content=ft.Text(t, size=fs(12), color=ACCENT_LITE,
                             weight=ft.FontWeight.W_700),
             padding=ft.Padding(left=0, right=0, top=10, bottom=2),
         )
 
     def _p(t, color=TEXT_SECONDARY):
-        return ft.Text(t, size=12, color=color)
+        return ft.Text(t, size=fs(12), color=color)
 
     def _item(icon, label, desc):
         return ft.Container(
             content=ft.Row(controls=[
-                ft.Container(content=ft.Text(icon, size=13, weight=ft.FontWeight.W_600),
+                ft.Container(content=ft.Text(icon, size=fs(13), weight=ft.FontWeight.W_600),
                              width=100),
                 ft.Column(controls=[
-                    ft.Text(label, size=12, color=TEXT_PRIMARY,
+                    ft.Text(label, size=fs(12), color=TEXT_PRIMARY,
                             weight=ft.FontWeight.W_600),
-                    ft.Text(desc, size=11, color=TEXT_SOFT),
+                    ft.Text(desc, size=fs(11), color=TEXT_SOFT),
                 ], spacing=1, tight=True, expand=True),
             ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.START),
             bgcolor=BG_INPUT, border_radius=8,
@@ -78,8 +80,8 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
     def _example(titulo, linhas):
         return ft.Container(
             content=ft.Column(controls=[
-                ft.Text(titulo, size=11, color=ACCENT_LITE, weight=ft.FontWeight.W_700),
-                ft.Text("\n".join(linhas), size=11, color=TEXT_SOFT2,
+                ft.Text(titulo, size=fs(11), color=ACCENT_LITE, weight=ft.FontWeight.W_700),
+                ft.Text("\n".join(linhas), size=fs(11), color=TEXT_SOFT2,
                         font_family="monospace", selectable=True),
             ], spacing=4, tight=True),
             bgcolor=BG_CODE, border_radius=6,
@@ -91,11 +93,11 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
         return ft.Container(
             content=ft.Row(controls=[
                 ft.Column(controls=[
-                    ft.Text(jp, size=11, color=color,
+                    ft.Text(jp, size=fs(11), color=color,
                             weight=ft.FontWeight.W_700),
-                    ft.Text(pt, size=10, color=TEXT_SOFT),
+                    ft.Text(pt, size=fs(10), color=TEXT_SOFT),
                 ], spacing=1, tight=True, expand=2),
-                ft.Text(calc, size=11, color=YEN_GOLD,
+                ft.Text(calc, size=fs(11), color=YEN_GOLD,
                         text_align=ft.TextAlign.RIGHT, expand=1),
             ]),
             bgcolor=BG_INPUT, border_radius=6,
@@ -109,9 +111,9 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                          border_radius=3,
                          border=ft.Border.all(1, BORDER)),
             ft.Column(controls=[
-                ft.Text(label, size=11, color=TEXT_PRIMARY,
+                ft.Text(label, size=fs(11), color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_600),
-                ft.Text(desc, size=10, color=TEXT_SECONDARY),
+                ft.Text(desc, size=fs(10), color=TEXT_SECONDARY),
             ], spacing=0, tight=True, expand=True),
         ], spacing=8)
 
@@ -126,11 +128,11 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                          border_radius=10,
                          border=ft.Border.all(1, BORDER),
                          alignment=ft.Alignment(0, 0),
-                         content=ft.Text(glyph, size=11, color=glyph_color)),
+                         content=ft.Text(glyph, size=fs(11), color=glyph_color)),
             ft.Column(controls=[
-                ft.Text(label, size=11, color=TEXT_PRIMARY,
+                ft.Text(label, size=fs(11), color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_600),
-                ft.Text(desc, size=10, color=TEXT_SECONDARY),
+                ft.Text(desc, size=fs(10), color=TEXT_SECONDARY),
             ], spacing=0, tight=True, expand=True),
         ], spacing=8)
 
@@ -214,31 +216,31 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                   "Configure os dois horarios (dia e noite) - o app alterna automaticamente a cada semana."),
             ft.Container(
                 content=ft.Row(controls=[
-                    ft.Container(content=ft.Text("T", size=11,
+                    ft.Container(content=ft.Text("T", size=fs(11),
                         color="#ffffff", text_align=ft.TextAlign.CENTER),
                         bgcolor="#1a5c1a", border_radius=4,
                         width=28, height=28, alignment=ft.Alignment(0,0)),
-                    ft.Container(content=ft.Text("T", size=11,
+                    ft.Container(content=ft.Text("T", size=fs(11),
                         color="#ffffff", text_align=ft.TextAlign.CENTER),
                         bgcolor="#1a5c1a", border_radius=4,
                         width=28, height=28, alignment=ft.Alignment(0,0)),
-                    ft.Container(content=ft.Text("T", size=11,
+                    ft.Container(content=ft.Text("T", size=fs(11),
                         color="#ffffff", text_align=ft.TextAlign.CENTER),
                         bgcolor="#1a5c1a", border_radius=4,
                         width=28, height=28, alignment=ft.Alignment(0,0)),
-                    ft.Container(content=ft.Text("T", size=11,
+                    ft.Container(content=ft.Text("T", size=fs(11),
                         color="#ffffff", text_align=ft.TextAlign.CENTER),
                         bgcolor="#1a5c1a", border_radius=4,
                         width=28, height=28, alignment=ft.Alignment(0,0)),
-                    ft.Container(content=ft.Text("F", size=11,
+                    ft.Container(content=ft.Text("F", size=fs(11),
                         color="#ffffff", text_align=ft.TextAlign.CENTER),
                         bgcolor="#1a2a4a", border_radius=4,
                         width=28, height=28, alignment=ft.Alignment(0,0)),
-                    ft.Container(content=ft.Text("F", size=11,
+                    ft.Container(content=ft.Text("F", size=fs(11),
                         color="#ffffff", text_align=ft.TextAlign.CENTER),
                         bgcolor="#1a2a4a", border_radius=4,
                         width=28, height=28, alignment=ft.Alignment(0,0)),
-                    ft.Text("→ repete", size=11, color=TEXT_MUTED),
+                    ft.Text("→ repete", size=fs(11), color=TEXT_MUTED),
                 ], spacing=4),
                 padding=ft.Padding(left=0, right=0, top=6, bottom=6),
             ),
@@ -279,6 +281,9 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
             # ── Ponto diário ─────────────────────────────────────────
             _title("👆 Trocar de Mês Deslizando"),
             _p("Nas abas 📅 Calendário e 📊 Holerite, deslize o dedo para a ESQUERDA para ir ao mês seguinte e para a DIREITA para voltar ao mês anterior. Na aba 🏭 Feriados o deslize troca o ANO. No computador, arraste com o mouse. Os botões ‹ e › continuam funcionando. Um deslize lento ou curto é ignorado de propósito, para não trocar de mês sem querer ao rolar a tela ou tocar num dia. A aba 🕐 Histórico não tem deslize: é só uma lista de meses."),
+
+            _title("🎨 Tema e Tamanho da Interface"),
+            _p("Em ⚙️ Config., toque em 🎨 Personalizar aparência. Na janela que abre você escolhe o TEMA (Escuro, Claro, Nord, Dracula ou Gruvbox) e o TAMANHO DA INTERFACE (Padrão, Médio ou Grande). A escolha vale na hora, fica salva neste aparelho e entra no backup dos seus dados. O tamanho aumenta os textos; a tela continua rolando para baixo quando precisar, e o calendário mantém as 7 colunas. O cabeçalho e a barra de baixo ficam escuros em todos os temas. Os cálculos e os dados não mudam com o tema."),
 
             _title("📅 Registrando o Ponto"),
             _item("Trabalho Normal", "Nenhuma alteração",
@@ -442,9 +447,9 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
             ft.Container(
                 content=ft.Column(controls=[
                     ft.Text("2025-08-13  ← aniversário da fábrica",
-                            size=11, color=YEN_GOLD),
+                            size=fs(11), color=YEN_GOLD),
                     ft.Text("2025-12-25  ← recesso de fim de ano",
-                            size=11, color=YEN_GOLD),
+                            size=fs(11), color=YEN_GOLD),
                 ], spacing=2, tight=True),
                 bgcolor=BORDER, border_radius=8,
                 padding=ft.Padding(left=12, right=12, top=8, bottom=8),
@@ -472,7 +477,7 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
             ft.Container(height=20),
             ft.Container(
                 content=ft.Column(controls=[
-                    ft.Text("⚠️  Aviso Legal", size=12,
+                    ft.Text("⚠️  Aviso Legal", size=fs(12),
                             color="#FFB74D", weight=ft.FontWeight.W_700),
                     ft.Text(
                         "Os valores exibidos são estimativas baseadas nas "
@@ -485,24 +490,24 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                         "fornecido \"como está\", sem garantias — o desenvolvedor "
                         "não se responsabiliza por decisões tomadas com base nos "
                         "valores calculados.",
-                        size=11, color=TEXT_HINT,
+                        size=fs(11), color=TEXT_HINT,
                     ),
                     ft.Text(
                         "Estimated values, provided \"as is\" without warranties. "
                         "This app does not replace the official payslip issued "
                         "by your employer.",
-                        size=10, color=TEXT_DIM, italic=True,
+                        size=fs(10), color=TEXT_DIM, italic=True,
                     ),
                     ft.Container(height=6),
                     ft.Text(
                         f"✅ Você aceitou estes termos em: "
                         f"{state.get('settings', {}).get('disclaimer_accepted_at') or '—'}",
-                        size=10, color=ACCENT_FOCUS,
+                        size=fs(10), color=ACCENT_FOCUS,
                     ),
                     ft.Text(
                         "Projeto de código aberto sob Licença MIT — veja o "
                         "arquivo LICENSE no repositório do GitHub.",
-                        size=10, color=TEXT_DIM,
+                        size=fs(10), color=TEXT_DIM,
                     ),
                 ], spacing=6, tight=True),
                 bgcolor=BG_INPUT, border_radius=10,
@@ -520,10 +525,10 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
     return ft.Column(
         controls=[
             ft.Row(controls=[
-                ft.Text("❓  Manual de Uso", size=16,
+                ft.Text("❓  Manual de Uso", size=fs(16),
                         color=TEXT_PRIMARY, weight=ft.FontWeight.W_800,
                         expand=True),
-                ft.Text(f"v{app_version}", size=10, color=TEXT_MUTED),
+                ft.Text(f"v{app_version}", size=fs(10), color=TEXT_MUTED),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             ft.Container(
                 content=sections,

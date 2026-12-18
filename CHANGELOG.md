@@ -22,6 +22,26 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.66.0] — 2026-12-19 — TEMAS E TAMANHO DA INTERFACE
+
+### ✨ Adicionado
+
+- **🎨 Personalizar aparência** (aba ⚙️ Config.): janela com 5 temas — Escuro (o de sempre, é o padrão),
+  Claro, Nord, Dracula e Gruvbox — e 3 tamanhos de interface (Padrão 1,0×, Médio 1,15×, Grande 1,3×).
+  A escolha vale na hora e fica salva nas configurações (`theme`, `ui_font_scale`), então entra no
+  backup de dados. Dados antigos sem esses campos abrem no tema Escuro, tamanho Padrão.
+- **Tamanho da interface** aumenta os textos e ícones (`fs()`); a tela continua rolando na vertical e o
+  calendário mantém as 7 colunas (as células não crescem junto com o texto).
+- Ajuda: seção "🎨 Tema e Tamanho da Interface".
+
+### 🔧 Interno
+
+- Cores digitadas direto nas abas viraram tokens de tema (`ui_theme.py`, PR anterior, sem mudança visual);
+  novo token `ACCENT_TEXT` para turquesa usado como cor de texto.
+- Todas as paletas novas têm contraste mínimo 4,5:1 (WCAG AA) nos pares texto/fundo, verificado em teste.
+- Cabeçalho e barra de navegação ficam escuros em todos os temas.
+- `tools/comparar_ui.py`: token de tema vale como o literal antigo (comparação do tema escuro continua exata).
+
 ## [2.65.0] — 2026-12-19 — DESLIZAR PARA TROCAR DE MÊS/ANO
 
 ### ✨ Adicionado

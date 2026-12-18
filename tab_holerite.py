@@ -36,6 +36,8 @@ from ui_theme import (
     scaled,
     section_header,
     yen,
+    ACCENT_TEXT,
+    fs,
 )
 
 
@@ -149,11 +151,11 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
 
     nav_row = ft.Row(
         controls=[
-            ft.TextButton("‹", on_click=_go_prev, style=ft.ButtonStyle(color=ACCENT)),
-            ft.Text(f"{view_year}/{view_month:02d}", size=16, color=TEXT_PRIMARY,
+            ft.TextButton("‹", on_click=_go_prev, style=ft.ButtonStyle(color=ACCENT_TEXT)),
+            ft.Text(f"{view_year}/{view_month:02d}", size=fs(16), color=TEXT_PRIMARY,
                     weight=ft.FontWeight.W_700, expand=True,
                     text_align=ft.TextAlign.CENTER),
-            ft.TextButton("›", on_click=_go_next, style=ft.ButtonStyle(color=ACCENT)),
+            ft.TextButton("›", on_click=_go_next, style=ft.ButtonStyle(color=ACCENT_TEXT)),
         ],
     )
 
@@ -161,7 +163,7 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
         content=ft.Text(
             "📅 Previsão do trabalho realizado neste mês. "
             "Você costuma receber este valor no holerite do mês seguinte.",
-            size=10, color=TEXT_MUTED, text_align=ft.TextAlign.CENTER,
+            size=fs(10), color=TEXT_MUTED, text_align=ft.TextAlign.CENTER,
         ),
         padding=ft.Padding(left=8, right=8, top=2, bottom=6),
     )
@@ -169,9 +171,9 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
     def pay_row(lbl, amt, color=TEXT_PRIMARY, small=False):
         return ft.Row(
             controls=[
-                ft.Text(lbl, size=12 if small else 13,
+                ft.Text(lbl, size=fs(12 if small else 13),
                         color=TEXT_SECONDARY if small else TEXT_PRIMARY),
-                ft.Text(yen(amt), size=12 if small else 14,
+                ft.Text(yen(amt), size=fs(12 if small else 14),
                         color=color, weight=ft.FontWeight.W_600),
             ],
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -230,12 +232,12 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
                 section_header("控除 DESCONTOS"),
                 ft.Row(
                     controls=[
-                        ft.Text(f"Total de Descontos ({settings.get('deduction_mode','historical')})", size=13, color=TEXT_PRIMARY),
+                        ft.Text(f"Total de Descontos ({settings.get('deduction_mode','historical')})", size=fs(13), color=TEXT_PRIMARY),
                         ft.Column(
                             controls=[
-                                ft.Text(yen(data["deductions"]), size=14,
+                                ft.Text(yen(data["deductions"]), size=fs(14),
                                         color=DANGER, weight=ft.FontWeight.W_600),
-                                ft.Text(deduction_note, size=10, color=TEXT_MUTED),
+                                ft.Text(deduction_note, size=fs(10), color=TEXT_MUTED),
                             ],
                             horizontal_alignment=ft.CrossAxisAlignment.END,
                             spacing=0, tight=True,
@@ -248,10 +250,10 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
             ft.Container(
                 content=ft.Column(
                     controls=[
-                        ft.Text("差引支給額 SALÁRIO LÍQUIDO", size=scaled(12), color=ACCENT_LITE,
+                        ft.Text("差引支給額 SALÁRIO LÍQUIDO", size=fs(scaled(12)), color=ACCENT_LITE,
                                 style=ft.TextStyle(letter_spacing=1.2),
                                 text_align=ft.TextAlign.CENTER),
-                        ft.Text(yen(data["net"]), size=scaled(34), color=YEN_GOLD,
+                        ft.Text(yen(data["net"]), size=fs(scaled(34)), color=YEN_GOLD,
                                 weight=ft.FontWeight.W_900,
                                 text_align=ft.TextAlign.CENTER),
                     ],
@@ -267,7 +269,7 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
                     "⚠️ Valores estimados, fornecidos \"como está\", sem garantias. "
                     "Não substitui o holerite oficial nem consultoria profissional. "
                     "Detalhes em ❓ Ajuda.",
-                    size=10, color=TEXT_MUTED,
+                    size=fs(10), color=TEXT_MUTED,
                     text_align=ft.TextAlign.CENTER,
                     italic=True,
                 ),

@@ -71,7 +71,8 @@ def _tokens_de_tema():
     """Nomes de cor que o ui_theme.py (v2.66+) controla. Vazio em commits antigos."""
     try:
         import ui_theme
-        return set(getattr(ui_theme, "TOKENS_TEMA", ()))
+        # ACCENT_TEXT substituiu 'ACCENT' (que nunca foi token) em textos: não conta
+        return set(getattr(ui_theme, "TOKENS_TEMA", ())) - {"ACCENT_TEXT"}
     except Exception:
         return set()
 

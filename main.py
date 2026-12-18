@@ -124,7 +124,7 @@ def show_modal(page: ft.Page, title: str, content: ft.Control,
             controls=[
                 ft.Row(
                     controls=[
-                        ft.Text(title, size=14, color="#1A2535",
+                        ft.Text(title, size=fs(14), color="#1A2535",
                                 weight=ft.FontWeight.W_700, expand=True),
                         ft.TextButton("✕", on_click=lambda _: _close(),
                                       style=ft.ButtonStyle(color="#64748B")),
@@ -327,6 +327,8 @@ DEFAULT_SETTINGS = {
     "shift_break": 65, "shift_ot": "06:35", "extra_bonus": 0,
     "fixed_monthly_bonus": 0,  # adicional fixo todo mês (ex: liderança)
     "monthly_allowance": 0,  # abono mensal separado, não afeta arredondamento
+    "theme": "dark",         # v2.66: "dark" | "light" | "nord" | "dracula" | "gruvbox"
+    "ui_font_scale": 1.0,    # v2.66: 1.0 | 1.15 | 1.3 (tamanho da interface)
     "cycle_type": "4x2",  # "4x2" | "5x2" | "alternating" | "alternating_monthly"
     "alt_monthly_rest_pattern": "5x2",  # "5x2" | "4x2" — só usado em alternating_monthly
     "shift_anchor_date": None,  # só usado em alternating_monthly (mês de referência diurno)
@@ -519,6 +521,9 @@ from ui_theme import (
     tema_valido,
     set_theme,
     tema_atual,
+    ACCENT_TEXT, fs, _paleta, PALETA_CLARA, PALETA_NORD, PALETA_DRACULA,
+    PALETA_GRUVBOX, TEMAS_DISPONIVEIS, TEMAS_CLAROS, tema_e_claro, ESCALAS_FONTE,
+    FONT_SCALE, escala_fonte_valida, set_font_scale, aplicar_aparencia,
 )  # noqa: F401
 
 # VERSÃO E BUILD
@@ -663,15 +668,23 @@ async def main(page: ft.Page):
     else:
         set_scale(1.0)
 
-    page.theme = ft.Theme(
-        color_scheme=ft.ColorScheme(
-            primary="#00D2C6",
-            on_primary="#121212",
-            secondary="#009E94",
-            surface="#1E1E1E",
-            on_surface="#F0F0F0",
-        ),
-    )
+    def _aplicar_tema_pagina():
+        """Cores da página/Flet conforme o tema atual (chamada no boot e a cada
+        refresh_all, depois de set_theme())."""
+        claro = tema_e_claro()
+        page.theme_mode = ft.ThemeMode.LIGHT if claro else ft.ThemeMode.DARK
+        page.bgcolor    = BG_DEEP
+        page.theme = ft.Theme(
+            color_scheme=ft.ColorScheme(
+                primary=ACCENT_FOCUS,
+                on_primary="#121212",
+                secondary="#009E94",
+                surface=BG_CARD if claro else "#1E1E1E",
+                on_surface=TEXT_PRIMARY if claro else "#F0F0F0",
+            ),
+        )
+
+    _aplicar_tema_pagina()
 
     await boot_load_storage(page)
 
@@ -690,6 +703,8 @@ async def main(page: ft.Page):
     # segura é não migrar nada — cada instalação fica com 0 (neutro) até
     # decidirmos uma forma de calibração que não dependa de hardcode.
     _mem_cache[KEY_SETTINGS] = settings
+    aplicar_aparencia(settings)          # v2.66: tema + tamanho da interface salvos
+    _aplicar_tema_pagina()
     history   = load_json(page, KEY_HISTORY,   [])
     overrides = load_json(page, KEY_OVERRIDES, {})
     # Feriados nacionais: tenta buscar a versão atualizada (gerada 1x/ano
@@ -839,6 +854,10 @@ async def main(page: ft.Page):
 
         def refresh_all():
             tab = state["active_tab"]
+            # tema/tamanho podem ter sido trocados na janela "Personalização"
+            aplicar_aparencia(_mem_cache.get(KEY_SETTINGS) or state["settings"])
+            _aplicar_tema_pagina()
+            content_area.bgcolor = BG_DEEP
             # Usar settings do _mem_cache — preserva mudanças feitas via __setitem__
             _cached = _mem_cache.get(KEY_SETTINGS)
             if _cached and isinstance(_cached, dict):
@@ -908,7 +927,7 @@ async def main(page: ft.Page):
             label_style=ft.TextStyle(color=TEXT_HINT),
             width=200,
         )
-        erro_txt = ft.Text("", size=12, color=DANGER)
+        erro_txt = ft.Text("", size=fs(12), color=DANGER)
         entrar_btn = ft.FilledButton("Entrar",
                                       style=ft.ButtonStyle(bgcolor=ACCENT_DARK))
         esqueci_link = ft.TextButton("Esqueci o PIN", style=ft.ButtonStyle(color=TEXT_MUTED))
@@ -978,7 +997,7 @@ async def main(page: ft.Page):
                     border_color=BORDER, focused_border_color=ACCENT_FOCUS,
                     label_style=ft.TextStyle(color=TEXT_HINT),
                 )
-                erro2 = ft.Text("", size=11, color=DANGER)
+                erro2 = ft.Text("", size=fs(11), color=DANGER)
 
                 def _validar_codigo(_=None):
                     digitado = (codigo_f.value or "").strip()
@@ -996,10 +1015,10 @@ async def main(page: ft.Page):
                         erro2.update()
 
                 conteudo = ft.Column(controls=[
-                    ft.Text("🔑 Código de Recuperação", size=14, color=TEXT_PRIMARY,
+                    ft.Text("🔑 Código de Recuperação", size=fs(14), color=TEXT_PRIMARY,
                             weight=ft.FontWeight.W_700),
                     ft.Text("Digite o código de 8 dígitos que você salvou "
-                            "ao criar o PIN.", size=10, color=TEXT_MUTED),
+                            "ao criar o PIN.", size=fs(10), color=TEXT_MUTED),
                     codigo_f, erro2,
                     ft.Row(controls=[
                         ft.TextButton("Cancelar", on_click=_fechar),
@@ -1009,7 +1028,7 @@ async def main(page: ft.Page):
                     ft.Divider(height=1, color=BORDER),
                     ft.Text("Perdeu o código também? A única saída é "
                             "resetar tudo (apaga os dados salvos).",
-                            size=9, color=TEXT_MUTED),
+                            size=fs(9), color=TEXT_MUTED),
                     ft.OutlinedButton("🗑️ Resetar Tudo", on_click=lambda _: _confirmar_wipe()),
                 ], spacing=10, tight=True)
             else:
@@ -1019,10 +1038,10 @@ async def main(page: ft.Page):
                 aviso_f = ft.Text(
                     "⚠️ Isso vai apagar TODOS os dados salvos (calendário, "
                     "histórico, configurações) — sem volta. Confirma?",
-                    size=11, color=DANGER,
+                    size=fs(11), color=DANGER,
                 )
                 conteudo.controls = [
-                    ft.Text("🗑️ Resetar Tudo", size=14, color=TEXT_PRIMARY,
+                    ft.Text("🗑️ Resetar Tudo", size=fs(14), color=TEXT_PRIMARY,
                             weight=ft.FontWeight.W_700),
                     aviso_f,
                     ft.Row(controls=[
@@ -1071,17 +1090,17 @@ async def main(page: ft.Page):
                 width=72, height=72, border_radius=14, bgcolor=BG_CARD,
                 alignment=ft.Alignment(0, 0),
                 clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-            ) if _logo_src_pin else ft.Text("🧅", size=48)  # reserva se a logo não existir
+            ) if _logo_src_pin else ft.Text("🧅", size=fs(48))  # reserva se a logo não existir
         )
 
         lock_screen = ft.Container(
             content=ft.Column(
                 controls=[
                     logo_pin,
-                    ft.Text("Onion Payroll", size=18, color=TEXT_PRIMARY,
+                    ft.Text("Onion Payroll", size=fs(18), color=TEXT_PRIMARY,
                             weight=ft.FontWeight.W_800),
                     ft.Container(height=16),
-                    ft.Text("🔒 Digite seu PIN pra continuar", size=13,
+                    ft.Text("🔒 Digite seu PIN pra continuar", size=fs(13),
                             color=TEXT_SECONDARY),
                     pin_f, erro_txt,
                     entrar_btn,
@@ -1152,16 +1171,16 @@ async def main(page: ft.Page):
                     ft.Row(
                         controls=[
                             ft.Image(src="logo_icon.png", width=26, height=26, fit="contain"),
-                            ft.Text("Onion Payroll", size=22, weight=ft.FontWeight.W_800, color="#FFFFFF"),
+                            ft.Text("Onion Payroll", size=fs(22), weight=ft.FontWeight.W_800, color="#FFFFFF"),
                         ],
                         spacing=8, alignment=ft.MainAxisAlignment.CENTER,
                     ),
-                    ft.Text("Antes de continuar", size=13, color=TEXT_SECONDARY),
+                    ft.Text("Antes de continuar", size=fs(13), color=TEXT_SECONDARY),
                     ft.Container(height=8),
                     ft.Container(
                         bgcolor=BG_CARD, border_radius=12, padding=12,
                         content=ft.Column(spacing=5, controls=[
-                            ft.Text("⚠️ Aviso Legal e Privacidade", size=14, weight=ft.FontWeight.W_700, color=WARNING),
+                            ft.Text("⚠️ Aviso Legal e Privacidade", size=fs(14), weight=ft.FontWeight.W_700, color=WARNING),
                             ft.Text(
                                 "Os valores exibidos são estimativas baseadas nas "
                                 "configurações inseridas por você. Este aplicativo "
@@ -1184,7 +1203,7 @@ async def main(page: ft.Page):
                                 "Antes de aceitar, nada é enviado ao Google. O "
                                 "formulário \"Relatar Problema\" é opcional e envia o "
                                 "que você escrever ao serviço externo Formspree.",
-                                size=12, color=TEXT_PRIMARY,
+                                size=fs(12), color=TEXT_PRIMARY,
                             ),
                         ]),
                     ),
