@@ -27,6 +27,12 @@ from ui_theme import (
     YEN_GOLD,
     section_header,
     yen,
+    ACCENT_FOCUS,
+    BG_INPUT,
+    BG_TINT,
+    BORDER,
+    TEXT_HINT,
+    TEXT_INPUT,
 )
 
 
@@ -43,9 +49,9 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
         def _tf(lbl, kb=ft.KeyboardType.NUMBER, val=""):
             return ft.TextField(
                 label=lbl, value=val, keyboard_type=kb,
-                bgcolor="#2A2A2A", color="#F0F0F0",
-                border_color="#333333", focused_border_color="#00D2C6",
-                label_style=ft.TextStyle(color="#A0A0A0", size=9),
+                bgcolor=BG_INPUT, color=TEXT_INPUT,
+                border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+                label_style=ft.TextStyle(color=TEXT_HINT, size=9),
                 text_size=13, dense=True, expand=1,
             )
 
@@ -53,7 +59,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
             """Campo destacado — essencial para o cálculo de desconto histórico."""
             return ft.TextField(
                 label=f"⭐ {lbl}", value=val, keyboard_type=kb,
-                bgcolor="#1A2E2C", color="#F0F0F0",
+                bgcolor=BG_TINT, color=TEXT_INPUT,
                 border_color=ACCENT, focused_border_color=ACCENT,
                 border_width=2,
                 label_style=ft.TextStyle(color=ACCENT, size=9, weight=ft.FontWeight.W_700),
@@ -330,7 +336,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                         ft.Container(f_ded,
                             padding=ft.Padding(left=0, right=14, top=0, bottom=0)),
                     ], spacing=4, tight=True),
-                    bgcolor="#1A2E2C",
+                    bgcolor=BG_TINT,
                     border_radius=10,
                     border=ft.Border.all(1, ACCENT),
                     padding=ft.Padding(left=10, right=10, top=8, bottom=8),
@@ -433,12 +439,12 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                         ),
                         padding=ft.Padding(left=0, right=0, top=2, bottom=4),
                     ),
-                    ft.Divider(height=1, color="#333333"),
+                    ft.Divider(height=1, color=BORDER),
                     ft.Container(
                         content=content,
                         expand=True,
                     ),
-                    ft.Divider(height=1, color="#333333"),
+                    ft.Divider(height=1, color=BORDER),
                     ft.Row(controls=[
                         ft.TextButton("Remover", on_click=_remove_entry,
                                       style=ft.ButtonStyle(color=DANGER))
@@ -458,7 +464,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
             padding=ft.Padding(left=16, right=16, top=14, bottom=14),
             width=panel_w,
             height=panel_h,
-            border=ft.Border.all(1, "#333333"),
+            border=ft.Border.all(1, BORDER),
         )
 
         bg = ft.Container(
@@ -517,7 +523,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
             ], spacing=4, tight=True),
             bgcolor=BG_CARD, border_radius=16,
             padding=12, margin=4,
-            border=ft.Border.all(1, "#333333"),
+            border=ft.Border.all(1, BORDER),
             on_click=lambda _, entry=e: open_log_modal(None, edit_entry=entry),
             ink=True, ink_color="#00D2C633",
         )
@@ -542,7 +548,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
             spacing=4, tight=True,
         ),
         bgcolor=BG_CARD, border_radius=16, padding=16, margin=8,
-        border=ft.Border.all(1, "#333333"),
+        border=ft.Border.all(1, BORDER),
         alignment=ft.Alignment(0, 0),
     )
 

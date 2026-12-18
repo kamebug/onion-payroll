@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 40
+TESTES_ESPERADOS = 53
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -782,6 +782,131 @@ class TestBackupInterface(unittest.TestCase):
         achar_botao(ov, "Fechar").on_click(None)
         self.assertEqual(chamadas2, ["refresh"])
         self.assertEqual(page2.overlay, [])
+
+
+
+class _EventoArrasto:
+    """Evento mínimo de fim de arrasto horizontal (só o que o app lê)."""
+    def __init__(self, v):
+        self.primary_velocity = v
+
+
+class TestDeslizeDeMes(unittest.TestCase):
+    """Deslizar o dedo troca de mês (Calendário, Holerite) e de ano (Feriados).
+    O Histórico é uma lista sem mês/ano para trocar: NÃO tem deslize."""
+
+    @staticmethod
+    def _montar(fn, **estado):
+        st = montar_estado()
+        st.update(estado)
+        refresh = MagicMock()
+        raiz = getattr(M, fn)(pagina_falsa(), st, refresh)
+        return raiz, st, refresh
+
+    @staticmethod
+    def _e_detector(raiz):
+        return type(raiz).__name__ == "GestureDetector"
+
+    def test_direcao_deslize_interpreta_velocidade_e_sinal(self):
+        d = importlib.import_module("ui_theme").direcao_deslize
+        self.assertEqual(d(-800), 1)    # dedo para a esquerda = seguinte
+        self.assertEqual(d(800), -1)    # dedo para a direita = anterior
+        self.assertEqual(d(-300), 1)    # no limite conta
+        self.assertEqual(d(299), 0)     # lento: ignora
+        self.assertEqual(d(0), 0)
+        self.assertEqual(d(None), 0)
+        self.assertEqual(d("abc"), 0)
+
+    def test_abas_com_mes_ou_ano_tem_detector_e_o_historico_nao(self):
+        for fn, tem in (("build_calendar_tab", True), ("build_holerite_tab", True),
+                        ("build_holidays_tab", True), ("build_history_tab", False)):
+            with self.subTest(aba=fn):
+                raiz, _, _ = self._montar(fn)
+                self.assertEqual(self._e_detector(raiz), tem)
+
+    def test_detector_expande_e_o_conteudo_continua_rolando(self):
+        for fn in ("build_calendar_tab", "build_holerite_tab", "build_holidays_tab"):
+            with self.subTest(aba=fn):
+                raiz, _, _ = self._montar(fn)
+                self.assertTrue(raiz.expand)
+                self.assertTrue(raiz.content.expand)
+                self.assertIsNotNone(raiz.content.scroll)
+
+    def test_calendario_esquerda_avanca_direita_volta(self):
+        raiz, st, refresh = self._montar("build_calendar_tab")
+        raiz.on_horizontal_drag_end(_EventoArrasto(-800))
+        self.assertEqual((st["cal_year"], st["cal_month"]), (2026, 7))
+        refresh.assert_called_once()
+        raiz, st, refresh = self._montar("build_calendar_tab")
+        raiz.on_horizontal_drag_end(_EventoArrasto(800))
+        self.assertEqual((st["cal_year"], st["cal_month"]), (2026, 5))
+
+    def test_calendario_vira_o_ano_em_dezembro_e_janeiro(self):
+        raiz, st, _ = self._montar("build_calendar_tab", cal_month=12)
+        raiz.on_horizontal_drag_end(_EventoArrasto(-800))
+        self.assertEqual((st["cal_year"], st["cal_month"]), (2027, 1))
+        raiz, st, _ = self._montar("build_calendar_tab", cal_month=1)
+        raiz.on_horizontal_drag_end(_EventoArrasto(800))
+        self.assertEqual((st["cal_year"], st["cal_month"]), (2025, 12))
+
+    def test_holerite_troca_de_mes_com_o_estado_proprio(self):
+        raiz, st, refresh = self._montar("build_holerite_tab")
+        raiz.on_horizontal_drag_end(_EventoArrasto(-800))
+        self.assertEqual((st["hol_year"], st["hol_month"]), (2026, 7))
+        self.assertEqual(st["cal_month"], 6)   # não mexe no mês do calendário
+        refresh.assert_called_once()
+
+    def test_feriados_troca_de_ano(self):
+        raiz, st, refresh = self._montar("build_holidays_tab", hol_corp_year=2026)
+        raiz.on_horizontal_drag_end(_EventoArrasto(-800))
+        self.assertEqual(st["hol_corp_year"], 2027)
+        raiz, st, _ = self._montar("build_holidays_tab", hol_corp_year=2026)
+        raiz.on_horizontal_drag_end(_EventoArrasto(800))
+        self.assertEqual(st["hol_corp_year"], 2025)
+
+    def test_gesto_lento_ou_invalido_nao_troca_nada(self):
+        for v in (0, 120, -120, None, "x"):
+            for fn, chave in (("build_calendar_tab", "cal_month"),
+                              ("build_holerite_tab", "hol_month")):
+                with self.subTest(v=v, aba=fn):
+                    raiz, st, refresh = self._montar(fn)
+                    raiz.on_horizontal_drag_end(_EventoArrasto(v))
+                    self.assertEqual(st[chave], 6)
+                    refresh.assert_not_called()
+
+    def test_ajuda_explica_o_deslize(self):
+        raiz = construir("build_help_tab", montar_estado())
+        textos = " ".join(str(getattr(c, "value", "") or "") for c in percorrer(raiz))
+        self.assertIn("Trocar de Mês Deslizando", textos)
+
+class TestInfraTema(unittest.TestCase):
+    """PR B: infraestrutura de tema. O tema escuro tem de ser identico ao antigo."""
+
+    def setUp(self):
+        import ui_theme
+        self.ui = ui_theme
+        self.addCleanup(ui_theme.set_theme, "dark")
+
+    def test_paleta_escura_cobre_todos_os_tokens(self):
+        self.assertEqual(set(self.ui.PALETA_ESCURA), set(self.ui.TOKENS_TEMA))
+        for nome, valor in self.ui.PALETA_ESCURA.items():
+            self.assertIsInstance(valor, str, nome)
+            self.assertRegex(valor, r"^#[0-9a-fA-F]{6}$", nome)
+
+    def test_valores_escuros_historicos(self):
+        for nome, esperado in (("BORDER", "#333333"), ("TEXT_HINT", "#A0A0A0"),
+                               ("BG_INPUT", "#2A2A2A"), ("BG_PANEL", "#1A1A1A")):
+            self.assertEqual(getattr(self.ui, nome).lower(), esperado.lower())
+
+    def test_set_theme_escuro_e_idempotente(self):
+        antes = {n: getattr(self.ui, n) for n in self.ui.TOKENS_TEMA}
+        self.ui.set_theme("dark")
+        self.assertEqual(antes, {n: getattr(self.ui, n) for n in self.ui.TOKENS_TEMA})
+        self.assertEqual(self.ui.tema_atual(), "dark")
+
+    def test_tema_invalido_cai_no_escuro(self):
+        self.assertEqual(self.ui.tema_valido("neon"), "dark")
+        self.assertEqual(self.ui.tema_valido("dark"), "dark")
 
 
 if __name__ == "__main__":

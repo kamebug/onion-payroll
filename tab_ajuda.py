@@ -24,6 +24,14 @@ from ui_theme import (
     TEXT_SECONDARY,
     WORK_COLOR,
     YEN_GOLD,
+    ACCENT_FOCUS,
+    BG_CODE,
+    BG_INPUT,
+    BORDER,
+    TEXT_DIM,
+    TEXT_HINT,
+    TEXT_SOFT,
+    TEXT_SOFT2,
 )
 
 
@@ -59,10 +67,10 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                 ft.Column(controls=[
                     ft.Text(label, size=12, color=TEXT_PRIMARY,
                             weight=ft.FontWeight.W_600),
-                    ft.Text(desc, size=11, color="#E0E0E0"),
+                    ft.Text(desc, size=11, color=TEXT_SOFT),
                 ], spacing=1, tight=True, expand=True),
             ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.START),
-            bgcolor="#2A2A2A", border_radius=8,
+            bgcolor=BG_INPUT, border_radius=8,
             padding=ft.Padding(left=10, right=10, top=8, bottom=8),
             margin=ft.Padding(left=0, right=0, top=2, bottom=2),
         )
@@ -71,10 +79,10 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
         return ft.Container(
             content=ft.Column(controls=[
                 ft.Text(titulo, size=11, color=ACCENT_LITE, weight=ft.FontWeight.W_700),
-                ft.Text("\n".join(linhas), size=11, color="#D0D0D0",
+                ft.Text("\n".join(linhas), size=11, color=TEXT_SOFT2,
                         font_family="monospace", selectable=True),
             ], spacing=4, tight=True),
-            bgcolor="#1C1C1C", border_radius=6,
+            bgcolor=BG_CODE, border_radius=6,
             padding=ft.Padding(left=10, right=10, top=8, bottom=8),
             margin=ft.Padding(left=0, right=0, top=2, bottom=6),
         )
@@ -85,12 +93,12 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                 ft.Column(controls=[
                     ft.Text(jp, size=11, color=color,
                             weight=ft.FontWeight.W_700),
-                    ft.Text(pt, size=10, color="#E0E0E0"),
+                    ft.Text(pt, size=10, color=TEXT_SOFT),
                 ], spacing=1, tight=True, expand=2),
                 ft.Text(calc, size=11, color=YEN_GOLD,
                         text_align=ft.TextAlign.RIGHT, expand=1),
             ]),
-            bgcolor="#2A2A2A", border_radius=6,
+            bgcolor=BG_INPUT, border_radius=6,
             padding=ft.Padding(left=10, right=10, top=6, bottom=6),
             margin=ft.Padding(left=0, right=0, top=2, bottom=2),
         )
@@ -99,7 +107,7 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
         return ft.Row(controls=[
             ft.Container(width=14, height=14, bgcolor=color,
                          border_radius=3,
-                         border=ft.Border.all(1, "#333333")),
+                         border=ft.Border.all(1, BORDER)),
             ft.Column(controls=[
                 ft.Text(label, size=11, color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_600),
@@ -114,9 +122,9 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
         # _color_legend acima, trocando o quadrado de cor por um
         # círculo com o glifo de verdade, do tamanho real do calendário.
         return ft.Row(controls=[
-            ft.Container(width=20, height=20, bgcolor="#2A2A2A",
+            ft.Container(width=20, height=20, bgcolor=BG_INPUT,
                          border_radius=10,
-                         border=ft.Border.all(1, "#333333"),
+                         border=ft.Border.all(1, BORDER),
                          alignment=ft.Alignment(0, 0),
                          content=ft.Text(glyph, size=11, color=glyph_color)),
             ft.Column(controls=[
@@ -269,6 +277,9 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
             _p("⚠️ Domingo (法定休日 — folga legalmente obrigatória) SEMPRE recebe 1,35x sobre as horas trabalhadas, não é escolha da empresa. Já a Folga Trabalhada (休日出勤, Kyūjitsu Shukkin — tecnicamente 所定休日, folga que a empresa concede além do mínimo legal, ex: sábado de folga na escala) tem taxa CONFIGURÁVEL em ⚙️ Config → \"Taxa de Folga Trabalhada\": 1,35x integral (padrão), 1,25x integral, ou dia normal (sem taxa de feriado nenhuma — calcula como um dia comum de trabalho, com hora extra 残業 só acima do limiar). Nos dois casos com taxa integral, essas horas não aparecem separadamente em 'Salário Base', e a hora extra genérica (残業 1,25x) não é somada por cima — fica absorvida dentro da própria taxa integral do dia. O adicional noturno (深夜手当) segue a MESMA regra do domingo — continua sendo somado à parte, como linha independente do holerite, mesmo que o horário caia na madrugada; a Folga Trabalhada em taxa integral não muda isso. Mesma lógica para hora extra em dia normal: as horas de hora extra (残業) saem 100% da linha 'Salário Base' e vão para 'Hora Extra' à taxa cheia de 1,25x — nunca as duas linhas juntas para a mesma hora. Validado com holerites reais da empresa."),
 
             # ── Ponto diário ─────────────────────────────────────────
+            _title("👆 Trocar de Mês Deslizando"),
+            _p("Nas abas 📅 Calendário e 📊 Holerite, deslize o dedo para a ESQUERDA para ir ao mês seguinte e para a DIREITA para voltar ao mês anterior. Na aba 🏭 Feriados o deslize troca o ANO. No computador, arraste com o mouse. Os botões ‹ e › continuam funcionando. Um deslize lento ou curto é ignorado de propósito, para não trocar de mês sem querer ao rolar a tela ou tocar num dia. A aba 🕐 Histórico não tem deslize: é só uma lista de meses."),
+
             _title("📅 Registrando o Ponto"),
             _item("Trabalho Normal", "Nenhuma alteração",
                   "Deixe em branco → usa o horário configurado em ⚙️ Config."),
@@ -435,7 +446,7 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                     ft.Text("2025-12-25  ← recesso de fim de ano",
                             size=11, color=YEN_GOLD),
                 ], spacing=2, tight=True),
-                bgcolor="#333333", border_radius=8,
+                bgcolor=BORDER, border_radius=8,
                 padding=ft.Padding(left=12, right=12, top=8, bottom=8),
             ),
 
@@ -474,27 +485,27 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                         "fornecido \"como está\", sem garantias — o desenvolvedor "
                         "não se responsabiliza por decisões tomadas com base nos "
                         "valores calculados.",
-                        size=11, color="#A0A0A0",
+                        size=11, color=TEXT_HINT,
                     ),
                     ft.Text(
                         "Estimated values, provided \"as is\" without warranties. "
                         "This app does not replace the official payslip issued "
                         "by your employer.",
-                        size=10, color="#757575", italic=True,
+                        size=10, color=TEXT_DIM, italic=True,
                     ),
                     ft.Container(height=6),
                     ft.Text(
                         f"✅ Você aceitou estes termos em: "
                         f"{state.get('settings', {}).get('disclaimer_accepted_at') or '—'}",
-                        size=10, color="#00D2C6",
+                        size=10, color=ACCENT_FOCUS,
                     ),
                     ft.Text(
                         "Projeto de código aberto sob Licença MIT — veja o "
                         "arquivo LICENSE no repositório do GitHub.",
-                        size=10, color="#757575",
+                        size=10, color=TEXT_DIM,
                     ),
                 ], spacing=6, tight=True),
-                bgcolor="#2A2A2A", border_radius=10,
+                bgcolor=BG_INPUT, border_radius=10,
                 padding=ft.Padding(left=12, right=12, top=10, bottom=10),
                 border=ft.Border.all(1, "#FFB74D"),
                 margin=ft.Padding(left=0, right=0, top=8, bottom=0),

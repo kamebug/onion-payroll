@@ -19,6 +19,7 @@ from payroll_calc import (
     monthly_allowance_vigente_para_mes,
 )
 from ui_theme import (
+    com_deslize,
     ACCENT,
     ACCENT_DARK,
     ACCENT_LITE,
@@ -194,7 +195,7 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
     # Bônus lidos das configurações — editáveis em ⚙️ Config
     # sem campos duplicados aqui
 
-    return ft.Column(
+    return com_deslize(ft.Column(
         controls=[
             nav_row, month_hint,
             card(ft.Column(controls=[
@@ -274,4 +275,4 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
             ),
         ],
         spacing=0, scroll=ft.ScrollMode.AUTO,
-    )
+    ), _go_prev, _go_next)

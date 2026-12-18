@@ -22,6 +22,30 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.65.0] — 2026-12-19 — DESLIZAR PARA TROCAR DE MÊS/ANO
+
+### ✨ Adicionado
+
+- **Deslizar o dedo troca de mês** nas abas 📅 Calendário e 📊 Holerite (esquerda = mês seguinte,
+  direita = mês anterior) e **de ano** na aba 🏭 Feriados. No computador, vale arrastar com o mouse.
+  Os botões ‹ e › continuam. Deslizes lentos ou curtos (< 300 px/s) são ignorados, para não trocar
+  de mês ao rolar a tela ou tocar num dia. A aba 🕐 Histórico não tem deslize (é uma lista, sem
+  mês/ano para trocar).
+  - `ui_theme.py`: `direcao_deslize()` (função pura) e `com_deslize()` (envolve a aba num
+    `ft.GestureDetector` com `on_horizontal_drag_end`, chamando os MESMOS handlers dos botões ‹ ›).
+  - Seção "👆 Trocar de Mês Deslizando" na Ajuda; 9 testes novos em `test_render.py`.
+
+### ⚠️ Não coberto por teste automático
+
+- O gesto real no celular (conflito com a rolagem vertical e com o toque nos dias, e com o zoom do
+  navegador) só se confirma no aparelho. O Flet falso do `test_render.py` não valida a API real.
+
+### 🔒 Não mudou
+
+- Cálculo, storage (nenhuma chave/campo novo) e dados dos usuários.
+
+---
+
 ## [2.64.2] — 2026-12-07 — INFRA: SITE PUBLICADO PELA CI; FIM DO `docs/` (FASE 9, PASSO 3)
 
 O site agora é **montado e publicado pela CI** a cada push na `main`. O `docs/` saiu do
