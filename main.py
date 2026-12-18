@@ -639,6 +639,17 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all):
                                 app_version=APP_VERSION, build_id=BUILD_ID)
 
 
+def _sincronizar_tokens():
+    """Copia as cores do tema atual (ui_theme) para os globais DESTE arquivo.
+
+    O Flet pode executar o main.py com runpy: o módulo fica fora de sys.modules e
+    o set_theme() não o enxerga. Aqui o main.py se atualiza sozinho (v2.66.3)."""
+    import ui_theme as _u
+    g = globals()
+    for _t in _u.TOKENS_TEMA:
+        g[_t] = getattr(_u, _t)
+
+
 async def main(page: ft.Page):
     page.title            = "Onion Payroll"
     page.theme_mode       = ft.ThemeMode.DARK
@@ -672,6 +683,7 @@ async def main(page: ft.Page):
     def _aplicar_tema_pagina():
         """Cores da página/Flet conforme o tema atual (chamada no boot e a cada
         refresh_all, depois de set_theme())."""
+        _sincronizar_tokens()
         claro = tema_e_claro()
         page.theme_mode = ft.ThemeMode.LIGHT if claro else ft.ThemeMode.DARK
         page.bgcolor    = BG_DEEP

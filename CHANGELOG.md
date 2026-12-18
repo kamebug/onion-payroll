@@ -22,6 +22,16 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.66.3] — 2026-12-19 — TEMA CLARO: FUNDO DA TELA
+
+### 🐛 Corrigido
+
+- **Tema Claro: fundo da tela continuava escuro** (títulos, legenda e dias da semana ilegíveis).
+  Causa real: o Flet executa o `main.py` fora de `sys.modules`, então a troca de tema não chegava às
+  cores do próprio `main.py` (fundo da página e da área de conteúdo). Agora o `main.py` copia as cores
+  do tema atual para si mesmo (`_sincronizar_tokens`) no início e a cada atualização de tela.
+  (A correção da v2.66.1 só cobria módulos carregados por nome, por isso não resolveu no aparelho.)
+
 ## [2.66.2] — 2026-12-19 — BOTÕES TURQUESA PADRONIZADOS E FUNDO DAS JANELAS
 
 ### 🐛 Corrigido
