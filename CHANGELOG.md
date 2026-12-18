@@ -22,6 +22,15 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.66.4] — 2026-12-19 — TEMA NAS PÁGINAS COMPARTILHAR E RELATAR PROBLEMA
+
+### 🐛 Corrigido
+
+- **Compartilhar e Relatar Problema ignoravam o tema:** os dois botões da Ajuda abrem páginas do site
+  (`compartilhar.html`, `feedback.html`) que eram sempre escuras. O app agora passa o tema no link
+  (`?tema=`) e as páginas usam a mesma paleta (Claro, Nord, Dracula, Gruvbox; sem o parâmetro = escuro,
+  como antes). Os avisos de sucesso/erro do formulário também ganharam cores para o tema Claro.
+
 ## [2.66.3] — 2026-12-19 — TEMA CLARO: FUNDO DA TELA
 
 ### 🐛 Corrigido

@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 67
+TESTES_ESPERADOS = 69
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -279,7 +279,7 @@ class TestAbaAjudaModulo(unittest.TestCase):
         textos = [str(getattr(c, "value", "") or "") for c in percorrer(raiz)]
         self.assertIn(f"v{M.APP_VERSION}", textos)
         urls = [getattr(c, "url", None) for c in percorrer(raiz)]
-        self.assertTrue(any(u and u.endswith("feedback.html?build=" + M.BUILD_ID) for u in urls))
+        self.assertTrue(any(u and ("feedback.html?build=" + M.BUILD_ID) in u for u in urls))
 
     def test_modulos_de_aba_nao_dependem_de_globais_do_main(self):
         """Cada tab_*.py só pode usar flet, stdlib, ui_theme, payroll_calc e seus parâmetros."""
@@ -1023,6 +1023,33 @@ class TestPaletasEPersonalizacao(unittest.TestCase):
             sys.modules.update(guardados)
             self.ui.set_theme("dark")
             M._sincronizar_tokens()
+
+    def test_paginas_compartilhar_e_relatar_seguem_o_tema(self):
+        """Os botões da Ajuda abrem páginas do site: o app passa ?tema= e as páginas
+        pintam com a mesma paleta (bug visto no celular: ficavam sempre escuras)."""
+        for arq in ("feedback.html", "compartilhar.html"):
+            with open(arq, encoding="utf-8") as f:
+                html = f.read()
+            self.assertIn("get('tema')", html, arq)
+            for tid, pal in self.ui.PALETAS.items():
+                if tid == "dark":
+                    continue
+                self.assertIn(f"{tid}: {{", html, (arq, tid))
+                for chave, cor in (("bg-deep", "BG_DEEP"), ("bg-card", "BG_CARD"),
+                                   ("text-primary", "TEXT_PRIMARY")):
+                    self.assertIn(f"'{chave}': '{pal[cor]}'", html, (arq, tid, chave))
+        for arq in ("feedback.html",):
+            with open(arq, encoding="utf-8") as f:
+                self.assertIn("var(--warn-bg", f.read())
+
+    def test_ajuda_repassa_o_tema_nos_links(self):
+        for tid in ("dark", "light", "nord"):
+            self.ui.set_theme(tid)
+            raiz = M.build_help_tab(pagina_falsa(), montar_estado(), MagicMock())
+            urls = [getattr(c, "url", None) for c in percorrer(raiz)]
+            self.assertTrue(any(u and u.endswith(f"compartilhar.html?tema={tid}") for u in urls), tid)
+            self.assertTrue(any(u and "feedback.html?build=" in u and u.endswith(f"&tema={tid}")
+                                for u in urls), tid)
 
     def test_fundo_claro_e_cinza_e_cartao_branco(self):
         pal = self.ui.PALETA_CLARA

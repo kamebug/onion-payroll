@@ -129,6 +129,25 @@
     button { transition: none; }
   }
 </style>
+<script>
+/* Tema vindo do app (?tema=light|nord|dracula|gruvbox). Sem o parâmetro = escuro de sempre. */
+(function () {
+  try {
+  var P = {
+    light: {'bg-deep': '#E9ECEF', 'bg-card': '#FFFFFF', 'text-primary': '#111827', 'text-secondary': '#4B5563', 'accent-lite': '#006D60', 'ph': '#6B7280', 'preview-bg': 'rgba(0,0,0,0.06)', 'danger': '#B45309', 'danger-text': '#FFFFFF', 'warn-bg': '#FEF3C7', 'warn-text': '#78350F', 'ok-bg': '#D1FAE5', 'ok-text': '#065F46', 'err-bg': '#FEE2E2', 'err-text': '#991B1B', 'err-border': '#DC2626'},
+    nord: {'bg-deep': '#2E3440', 'bg-card': '#3B4252', 'text-primary': '#ECEFF4', 'text-secondary': '#D8DEE9', 'accent-lite': '#8FBCBB'},
+    dracula: {'bg-deep': '#282A36', 'bg-card': '#343746', 'text-primary': '#F8F8F2', 'text-secondary': '#D5D8E8', 'accent-lite': '#8BE9FD'},
+    gruvbox: {'bg-deep': '#282828', 'bg-card': '#3C3836', 'text-primary': '#EBDBB2', 'text-secondary': '#D5C4A1', 'accent-lite': '#8EC07C'}
+  };
+    var t = new URLSearchParams(window.location.search).get('tema');
+    var p = P[t];
+    if (!p) return;
+    var s = document.documentElement.style;
+    for (var k in p) s.setProperty('--' + k, p[k]);
+    document.documentElement.setAttribute('data-tema', t);
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 <main>
