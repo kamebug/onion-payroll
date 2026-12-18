@@ -22,6 +22,17 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.66.2] — 2026-12-19 — BOTÕES TURQUESA PADRONIZADOS E FUNDO DAS JANELAS
+
+### 🐛 Corrigido
+
+- **Fundo atrás das janelas no tema Claro:** o véu escuro (80% preto) escurecia a tela e tirava o contraste
+  dos textos. Agora o véu é um cinza bem claro translúcido no tema Claro; nos temas escuros continua
+  escuro como sempre. Cada tema define o seu (`SCRIM`).
+- **Botões turquesa com um padrão só:** os botões de ação (Buscar Feriados, Exportar, Confirmar, Entrar,
+  Personalizar etc.) usavam um turquesa escuro diferente. Passaram a usar o mesmo turquesa e o mesmo texto
+  escuro dos botões 4×2 / 5×2 selecionados (`ACCENT` + `#121212`).
+
 ## [2.66.1] — 2026-12-19 — CORREÇÕES DO TEMA CLARO
 
 ### 🐛 Corrigido

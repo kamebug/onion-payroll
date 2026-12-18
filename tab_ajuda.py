@@ -34,6 +34,7 @@ from ui_theme import (
     TEXT_SOFT2,
     ACCENT_TEXT,
     fs,
+    ACCENT,
 )
 
 
@@ -155,7 +156,7 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                 "Compartilhar",
                 icon="share",
                 url=COMPARTILHAR_URL,
-                style=ft.ButtonStyle(bgcolor=ACCENT_DARK),
+                style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212"),
             ),
         ], spacing=8, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         padding=12, bgcolor=BG_CARD, border_radius=12,
@@ -173,7 +174,7 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
                 "Relatar Problema",
                 icon="bug_report",
                 url=FEEDBACK_URL,
-                style=ft.ButtonStyle(bgcolor=ACCENT_DARK),
+                style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212"),
             ),
 
             # ── Início rápido ────────────────────────────────────────

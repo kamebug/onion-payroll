@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 64
+TESTES_ESPERADOS = 66
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -932,7 +932,7 @@ class TestPaletasEPersonalizacao(unittest.TestCase):
             with self.subTest(tema=nome):
                 self.assertEqual(set(pal), set(self.ui.TOKENS_TEMA))
                 for tok, v in pal.items():
-                    self.assertRegex(v, r"^#[0-9a-fA-F]{6}$", tok)
+                    self.assertRegex(v, r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$", tok)
 
     def test_contraste_minimo_aa_nas_paletas_novas(self):
         for nome, pal in self.ui.PALETAS.items():
@@ -986,6 +986,28 @@ class TestPaletasEPersonalizacao(unittest.TestCase):
             self.assertEqual(fake.BG_DEEP, self.ui.PALETA_ESCURA["BG_DEEP"])
         finally:
             del sys.modules["flet_script_qualquer"]
+
+    def test_botoes_turquesa_usam_o_padrao_dos_botoes_4x2_5x2(self):
+        """Padrão único: fundo ACCENT + texto #121212 (como os botões 4×2/5×2
+        selecionados). Nenhum botão usa mais o turquesa escuro ACCENT_DARK."""
+        import re
+        for arq in ("main.py", "tab_config.py", "tab_feriados.py", "tab_ajuda.py",
+                    "tab_historico.py", "tab_holerite.py", "tab_calendario.py"):
+            with open(arq, encoding="utf-8") as f:
+                self.assertNotIn("ButtonStyle(bgcolor=ACCENT_DARK", f.read(), arq)
+
+    def test_fundo_das_janelas_acompanha_o_tema(self):
+        self.assertEqual(self.ui.PALETA_ESCURA["SCRIM"], "#CC000000")
+        self.assertEqual(len(self.ui.PALETA_CLARA["SCRIM"]), 9)      # com transparência
+        self.assertGreater(_luminancia("#" + self.ui.PALETA_CLARA["SCRIM"][3:]), 0.6)
+        page = pagina_falsa()
+        raiz = M.build_settings_tab(page, montar_estado(), MagicMock())
+        self.ui.set_theme("light")
+        try:
+            achar_botao(raiz, "🎨 Personalizar aparência").on_click(None)
+            self.assertEqual(page.overlay[0].bgcolor, self.ui.PALETA_CLARA["SCRIM"])
+        finally:
+            self.ui.set_theme("dark")
 
     def test_fundo_claro_e_cinza_e_cartao_branco(self):
         pal = self.ui.PALETA_CLARA
@@ -1041,7 +1063,7 @@ class TestInfraTema(unittest.TestCase):
         self.assertEqual(set(self.ui.PALETA_ESCURA), set(self.ui.TOKENS_TEMA))
         for nome, valor in self.ui.PALETA_ESCURA.items():
             self.assertIsInstance(valor, str, nome)
-            self.assertRegex(valor, r"^#[0-9a-fA-F]{6}$", nome)
+            self.assertRegex(valor, r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$", nome)
 
     def test_valores_escuros_historicos(self):
         for nome, esperado in (("BORDER", "#333333"), ("TEXT_HINT", "#A0A0A0"),
