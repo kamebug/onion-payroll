@@ -165,7 +165,8 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
         for d in range(1, last_d + 1):
             is_corp = d in hc
             wc = (date(view_year, m, d).weekday() + 1) % 7
-            num_c = SUN_TEXT if wc == 0 else (SAT_TEXT if wc == 6 else TEXT_CELL)
+            num_c = ("#FFFFFF" if is_corp else
+                     SUN_TEXT if wc == 0 else (SAT_TEXT if wc == 6 else TEXT_CELL))
             bg_c = "#B45309" if is_corp else BG_CELL
 
             def _toggle(e, _d=d, _m=m, _cell=None):
@@ -190,7 +191,7 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
                     e.control.border = (ft.Border.all(1, "#F59E0B") if _is_now_corp
                                         else ft.Border.all(1, BORDER))
                     if e.control.content:
-                        e.control.content.color = (TEXT_CELL if _is_now_corp
+                        e.control.content.color = ("#FFFFFF" if _is_now_corp
                                                     else (SUN_TEXT if (date(view_year,_m,_d).weekday()+1)%7==0
                                                     else (SAT_TEXT if (date(view_year,_m,_d).weekday()+1)%7==6
                                                     else TEXT_CELL)))

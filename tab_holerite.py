@@ -38,6 +38,8 @@ from ui_theme import (
     yen,
     ACCENT_TEXT,
     fs,
+    YUKYU_TEXT,
+    DOMINGO_TEXT,
 )
 
 
@@ -205,7 +207,7 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
                 pay_row(f"Salário Base 基本給 ({data.get('days_normal',0)}d, {data.get('regular_hours',0):.2f}h)",
                         data["base_pay"]),
                 pay_row(f"Yukyu 有給休暇 ({data.get('days_yukyu',0)}d, {data.get('yukyu_hours',0):.2f}h)",
-                        data.get("yukyu_pay", 0),     color="#FFB74D",   small=True),
+                        data.get("yukyu_pay", 0),     color=YUKYU_TEXT,   small=True),
                 pay_row(f"Hora Extra 残業手当 ({data.get('overtime_hours',0):.2f}h)",
                         data["overtime_pay"],       color=WARNING,     small=True),
                 pay_row(f"Adicional Noturno 深夜手当 ({data.get('night_hours',0):.2f}h)",
@@ -213,7 +215,7 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
                 pay_row(f"Feriado 休出手当 ({data.get('days_holiday',0)}d, {data.get('holiday_hours',0):.2f}h)",
                         data["holiday_pay"],         color=DANGER,      small=True),
                 pay_row(f"Domingo 法定休出 ({data.get('days_legal',0)}d, {data.get('legal_hours',0):.2f}h)",
-                        data.get("legal_holiday_pay", 0), color="#EF9A9A", small=True),
+                        data.get("legal_holiday_pay", 0), color=DOMINGO_TEXT, small=True),
                 pay_row("Bônus Mês Ímpar 奇数月",
                         data["odd_bonus"],           color=SUCCESS,     small=True),
                 pay_row("Adicional Fixo Mensal",

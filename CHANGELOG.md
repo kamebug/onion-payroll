@@ -22,6 +22,19 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.66.1] — 2026-12-19 — CORREÇÕES DO TEMA CLARO
+
+### 🐛 Corrigido
+
+- **Tema Claro: fundo da tela continuava escuro** (texto escuro sobre fundo escuro nos títulos, legenda e
+  dias da semana). O tema agora chega a todos os módulos do app, qualquer que seja o nome com que o
+  Flet carrega o `main.py`. O fundo do tema Claro passou a ser um cinza bem claro, com cartões brancos.
+- **Holerite no tema Claro:** valores de Yukyu e Domingo, que usavam cores claras fixas, agora têm cor
+  própria por tema (contraste mínimo 4,5:1).
+- **Feriados:** o número do dia marcado como feriado corporativo fica sempre branco (antes sábado/domingo
+  apareciam azul/vermelho sobre o marrom, ruins de ler).
+- Contraste do turquesa de texto no tema Claro ajustado para o novo fundo.
+
 ## [2.66.0] — 2026-12-19 — TEMAS E TAMANHO DA INTERFACE
 
 ### ✨ Adicionado
