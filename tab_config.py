@@ -45,6 +45,19 @@ from ui_theme import (
     card,
     scaled,
     section_header,
+    ACCENT_FOCUS,
+    BG_INPUT,
+    BG_PANEL,
+    BG_TINT,
+    BORDER,
+    TEXT_HINT,
+    TEXT_INPUT,
+    ACCENT_TEXT,
+    TEMAS_DISPONIVEIS,
+    ESCALAS_FONTE,
+    tema_valido,
+    escala_fonte_valida,
+    fs,
 )
 
 
@@ -54,7 +67,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
 
     # ── Diagnóstico de Storage ──────────────────────────────────────
     _diag_result = ft.Text("Toque em 'Testar Agora' para diagnosticar.",
-                            size=11, color=TEXT_MUTED, selectable=True)
+                            size=fs(11), color=TEXT_MUTED, selectable=True)
 
     def _run_diagnostic(_=None):
         import datetime as _dt
@@ -97,7 +110,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         ),
         ft.Container(
             content=_diag_result,
-            bgcolor="#1a1a1a", border_radius=8,
+            bgcolor=BG_PANEL, border_radius=8,
             padding=10,
         ),
         ft.Text(
@@ -106,7 +119,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             "3) Reabra e toque em Testar Agora de novo.\n"
             "4) Se o teste 3 ou 5 mostrar valor vazio/None na "
             "segunda vez, identificamos qual storage falha.",
-            size=9, color=TEXT_MUTED,
+            size=fs(9), color=TEXT_MUTED,
         ),
     ], spacing=8, tight=True, visible=False)
 
@@ -119,7 +132,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
     diag_switch = ft.Row(controls=[
         diag_switch_toggle,
         ft.Text("Mostrar ferramentas de diagnóstico (uso avançado/suporte)",
-                size=12, color=TEXT_SECONDARY, expand=True),
+                size=fs(12), color=TEXT_SECONDARY, expand=True),
     ], spacing=8)
 
     def _save():
@@ -140,9 +153,9 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             # Sem refresh_all() — sem scroll ao topo
         return ft.TextField(
             label=label_str, value=str(settings.get(key, "")),
-            keyboard_type=kb, bgcolor="#2A2A2A", color="#F0F0F0",
-            border_color="#333333", focused_border_color="#00D2C6",
-            label_style=ft.TextStyle(color="#A0A0A0"),
+            keyboard_type=kb, bgcolor=BG_INPUT, color=TEXT_INPUT,
+            border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+            label_style=ft.TextStyle(color=TEXT_HINT),
             on_blur=_blur,
         )
 
@@ -188,7 +201,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             color="#121212" if _cur_group == "C" else TEXT_PRIMARY,
         ), expand=1,
     )
-    group_label = ft.Text("Grupo de Turno", size=12, color="#A0A0A0")
+    group_label = ft.Text("Grupo de Turno", size=fs(12), color=TEXT_HINT)
     group_row = ft.Row(controls=[btn_group_a, btn_group_b, btn_group_c], spacing=6)
 
     # ── Data de início do ciclo — grava automaticamente qual grupo estava
@@ -207,16 +220,16 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
     anchor_date_hint = ft.Text(
         "👆 Selecione seu grupo acima primeiro — a data será o 1º dia "
         "de trabalho DESSE grupo específico.",
-        size=11, color=WARNING, italic=True,
+        size=fs(11), color=WARNING, italic=True,
         visible=not _tem_anchor_group,
     )
     anchor_date_field = ft.TextField(
         label="Data Início Ciclo 4×2 (AAAA-MM-DD)",
         value=str(settings.get("anchor_date", "")),
         keyboard_type=ft.KeyboardType.TEXT,
-        bgcolor="#2A2A2A", color="#F0F0F0",
-        border_color="#333333", focused_border_color="#00D2C6",
-        label_style=ft.TextStyle(color="#A0A0A0"),
+        bgcolor=BG_INPUT, color=TEXT_INPUT,
+        border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+        label_style=ft.TextStyle(color=TEXT_HINT),
         on_blur=_blur_anchor_date,
         visible=_tem_anchor_group,
     )
@@ -248,16 +261,16 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             color="#121212" if _cur_shift_type == "day" else TEXT_PRIMARY,
         ), expand=1,
     )
-    shift_type_label = ft.Text("Turno 勤務", size=12, color="#A0A0A0")
+    shift_type_label = ft.Text("Turno 勤務", size=fs(12), color=TEXT_HINT)
     shift_type_row = ft.Row(controls=[btn_shift_night, btn_shift_day], spacing=6)
 
     def _tf_shift(lbl, key, hint="HH:MM", is_time=True):
         f = ft.TextField(
             label=lbl, value=str(settings.get(key, "")),
             hint_text=hint,
-            bgcolor="#2A2A2A", color="#F0F0F0",
-            border_color="#333333", focused_border_color="#00D2C6",
-            label_style=ft.TextStyle(color="#A0A0A0"),
+            bgcolor=BG_INPUT, color=TEXT_INPUT,
+            border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+            label_style=ft.TextStyle(color=TEXT_HINT),
             expand=1,
         )
         def _blur(e, k=key, _is_time=is_time):
@@ -377,7 +390,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
     )
     rest_pattern_row_container = ft.Container(
         content=ft.Column(controls=[
-            ft.Text("Padrão de Folga (Alternado Mensal)", size=12, color="#A0A0A0"),
+            ft.Text("Padrão de Folga (Alternado Mensal)", size=fs(12), color=TEXT_HINT),
             ft.Row([btn_rest_4x2, btn_rest_5x2], spacing=6),
         ], spacing=8, tight=True),
         visible=(_cur_cycle == "alternating_monthly"),
@@ -395,15 +408,15 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             ft.Text(
                 "Qualquer dia dentro do 1º MÊS que você trabalhou de dia "
                 "— o app calcula a alternância a partir daí.",
-                size=11, color=TEXT_MUTED, italic=True,
+                size=fs(11), color=TEXT_MUTED, italic=True,
             ),
             ft.TextField(
                 label="Data de Referência — Mês Diurno (AAAA-MM-DD)",
                 value=str(settings.get("shift_anchor_date") or ""),
                 keyboard_type=ft.KeyboardType.TEXT,
-                bgcolor="#2A2A2A", color="#F0F0F0",
-                border_color="#333333", focused_border_color="#00D2C6",
-                label_style=ft.TextStyle(color="#A0A0A0"),
+                bgcolor=BG_INPUT, color=TEXT_INPUT,
+                border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+                label_style=ft.TextStyle(color=TEXT_HINT),
                 on_blur=_blur_shift_anchor,
             ),
         ], spacing=6, tight=True),
@@ -470,18 +483,18 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         ft.Container(
             content=ft.Column(controls=[
                 ft.Text("💡 Como funciona o cálculo:",
-                        size=10, color=ACCENT, weight=ft.FontWeight.W_700),
+                        size=fs(10), color=ACCENT_TEXT, weight=ft.FontWeight.W_700),
                 ft.Text("• Entrada → Início 残業: horas normais (salário base)",
-                        size=10, color=TEXT_SECONDARY),
+                        size=fs(10), color=TEXT_SECONDARY),
                 ft.Text("• Início 残業 → Saída: hora extra à taxa de 1,25x",
-                        size=10, color=TEXT_SECONDARY),
+                        size=fs(10), color=TEXT_SECONDARY),
                 ft.Text("• No modo Alternado, a semana define automaticamente dia ou noite",
-                        size=10, color=TEXT_MUTED),
+                        size=fs(10), color=TEXT_MUTED),
             ], spacing=3, tight=True),
             bgcolor=BG_SURFACE,
             border_radius=8,
             padding=ft.Padding(left=10, right=10, top=8, bottom=8),
-            border=ft.Border.all(1, "#333333"),
+            border=ft.Border.all(1, BORDER),
         ),
     ], spacing=12, tight=True))
     step2_turno_container.visible = _cur_cycle_confirmed
@@ -491,15 +504,15 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
     # continua com a escala antiga (calendário, previsão do Holerite e
     # barra de assiduidade). Fluxo: 1) digita a data, 2) toca em Travar
     # (guarda a escala ATUAL até a véspera), 3) muda Grupo/Ciclo/Início.
-    eras_msg = ft.Text("", size=11, color=WARNING, visible=False)
+    eras_msg = ft.Text("", size=fs(11), color=WARNING, visible=False)
     eras_col = ft.Column(controls=[], spacing=6, tight=True)
     era_date_field = ft.TextField(
         label="Nova escala vale a partir de (AAAA-MM-DD)",
         hint_text="ex.: 2026-08-01",
         keyboard_type=ft.KeyboardType.TEXT,
-        bgcolor="#2A2A2A", color="#F0F0F0",
-        border_color="#333333", focused_border_color="#00D2C6",
-        label_style=ft.TextStyle(color="#A0A0A0"),
+        bgcolor=BG_INPUT, color=TEXT_INPUT,
+        border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+        label_style=ft.TextStyle(color=TEXT_HINT),
     )
 
     def _era_resumo(era):
@@ -525,12 +538,12 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             u = e.get("until", "")
             rows.append(ft.Row(controls=[
                 ft.Text(f"🔒 {_era_resumo(e)} — até a véspera de {u}",
-                        size=11, color=TEXT_SECONDARY, expand=True),
+                        size=fs(11), color=TEXT_SECONDARY, expand=True),
                 ft.TextButton("Remover", on_click=lambda _, _u=u: _remover_era(_u),
                               style=ft.ButtonStyle(color=DANGER)),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
         if not rows:
-            rows.append(ft.Text("Nenhuma escala travada ainda.", size=11, color=TEXT_MUTED))
+            rows.append(ft.Text("Nenhuma escala travada ainda.", size=fs(11), color=TEXT_MUTED))
         eras_col.controls = rows
 
     def _travar_escala(_):
@@ -570,7 +583,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 "trave a escala atual: ela continua valendo para o passado "
                 "(calendário, previsão e assiduidade) e a nova só vale a "
                 "partir da data que você digitar.",
-                size=10, color=TEXT_MUTED),
+                size=fs(10), color=TEXT_MUTED),
         era_date_field,
         ft.FilledButton("🔒 Travar escala atual até esta data",
                         on_click=_travar_escala,
@@ -678,23 +691,23 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         label="Data de Admissão (AAAA-MM-DD)",
         value=str(settings.get("hire_date") or ""),
         keyboard_type=ft.KeyboardType.TEXT,
-        bgcolor="#2A2A2A", color="#F0F0F0",
-        border_color="#333333", focused_border_color="#00D2C6",
-        label_style=ft.TextStyle(color="#A0A0A0"),
+        bgcolor=BG_INPUT, color=TEXT_INPUT,
+        border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+        label_style=ft.TextStyle(color=TEXT_HINT),
         on_blur=_blur_hire_date,
     )
 
-    yukyu_texto_widget = ft.Text(_montar_texto_yukyu(), size=11, color=TEXT_SECONDARY)
+    yukyu_texto_widget = ft.Text(_montar_texto_yukyu(), size=fs(11), color=TEXT_SECONDARY)
 
     yukyu_summary = ft.Container(
         content=ft.Column(controls=[
-            ft.Text("🌴 Direito a Yukyu (有給休暇)", size=13, color=ACCENT,
+            ft.Text("🌴 Direito a Yukyu (有給休暇)", size=fs(13), color=ACCENT_TEXT,
                     weight=ft.FontWeight.W_700),
             yukyu_texto_widget,
             ft.Text(
                 "⚠️ Não verifica a regra de 80% de presença — assume que "
                 "você tem direito. Ver ❓ Ajuda para detalhes.",
-                size=9, color=TEXT_MUTED, italic=True,
+                size=fs(9), color=TEXT_MUTED, italic=True,
             ),
         ], spacing=4, tight=True),
         bgcolor=BG_SURFACE, border_radius=8, padding=10,
@@ -713,7 +726,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             "seu histórico com o 時給 ANTIGO, e outro no mês em que o "
             "aumento começou com o 時給 NOVO — ambos preenchendo "
             "\"時給 Jikyuu — Valor por Hora a partir deste mês\".",
-            size=9, color=TEXT_MUTED,
+            size=fs(9), color=TEXT_MUTED,
         ),
         mk_field("Bônus Padrão Mês Ímpar (¥)",        "odd_bonus"),
         mk_field("Adicional Fixo Mensal — Líder, etc. (¥)", "fixed_monthly_bonus"),
@@ -723,7 +736,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             "⚠️ Esse valor também é usado no cálculo de Extra/Noturno/"
             "Domingo se \"Usar Adicional de Líder no Arredondamento\" "
             "estiver ativo (⚙️ Config).",
-            size=9, color=TEXT_MUTED,
+            size=fs(9), color=TEXT_MUTED,
         ),
         mk_field("Abono Mensal — separado (¥)", "monthly_allowance"),
         ft.Text(
@@ -732,7 +745,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             "cálculo de Extra/Noturno/Domingo, mesmo com o "
             "arredondamento ativado. Use pra qualquer abono fixo que "
             "não deva afetar essa taxa.",
-            size=9, color=TEXT_MUTED,
+            size=fs(9), color=TEXT_MUTED,
         ),
         hire_date_field,
         yukyu_summary,
@@ -742,7 +755,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             "de assiduidade da sua empresa (opcional, cada empresa define "
             "o seu — não é exigência de lei). Só falta de dia inteiro "
             "desconta. Mostrado como barra na aba Calendário.",
-            size=9, color=TEXT_MUTED,
+            size=fs(9), color=TEXT_MUTED,
         ),
     ], spacing=12, tight=True))
     step4_salario_container.visible = _cur_cycle_confirmed
@@ -796,7 +809,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             color="#121212" if _cur_block == 30 else TEXT_PRIMARY,
         ), expand=1,
     )
-    block_label = ft.Text("Arredondamento do Ponto", size=12, color="#A0A0A0")
+    block_label = ft.Text("Arredondamento do Ponto", size=fs(12), color=TEXT_HINT)
     block_row = ft.Row(controls=[btn_block_1, btn_block_15, btn_block_30], spacing=6)
 
     # ── Regra de arredondamento (truncar/mais próximo) — também botões ──
@@ -825,7 +838,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             color="#121212" if _cur_round == "nearest" else TEXT_PRIMARY,
         ), expand=1,
     )
-    round_mode_label = ft.Text("Regra de Arredondamento", size=12, color="#A0A0A0",
+    round_mode_label = ft.Text("Regra de Arredondamento", size=fs(12), color=TEXT_HINT,
                                 visible=(_cur_block > 1))
     round_mode_row = ft.Row(
         controls=[btn_round_trunc, btn_round_nearest], spacing=6,
@@ -843,7 +856,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         "feriado/domingo). \"Sempre pra cima\" é o padrão atual do "
         "app. Troque pra \"Regra do 0,5\" se seu holerite bater melhor "
         "com o arredondamento clássico (0,5 sempre sobe, resto trunca).",
-        size=11, color="#A0A0A0", italic=True,
+        size=fs(11), color=TEXT_HINT, italic=True,
     )
 
     def _set_wage_round(mode):
@@ -893,15 +906,15 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         "sua empresa. \"Horas Padrão\" (ex: 168h) também varia — "
         "confirme com seu RH ou compare com um holerite real antes de "
         "confiar no resultado. Deixe desligado se não tiver certeza.",
-        size=11, color="#A0A0A0", italic=True,
+        size=fs(11), color=TEXT_HINT, italic=True,
     )
     leader_addon_hours_f = ft.TextField(
         label="Horas Padrão para este Cálculo",
         value=str(settings.get("leader_addon_hours", 168)),
         keyboard_type=ft.KeyboardType.NUMBER,
-        bgcolor="#2A2A2A", color="#F0F0F0",
-        border_color="#333333", focused_border_color="#00D2C6",
-        label_style=ft.TextStyle(color="#A0A0A0"),
+        bgcolor=BG_INPUT, color=TEXT_INPUT,
+        border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+        label_style=ft.TextStyle(color=TEXT_HINT),
         visible=bool(settings.get("use_leader_addon", False)),
     )
     def _save_leader_addon_hours(e):
@@ -925,22 +938,22 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
 
     night_interval_result = ft.Text(
         _calc_night_result_text(int(settings.get("night_interval_minutes", 0))),
-        size=11, color=ACCENT_LITE,
+        size=fs(11), color=ACCENT_LITE,
     )
     night_interval_help = ft.Text(
         "Quantos minutos do SEU intervalo caem dentro do período "
         "noturno (22h-5h)? Descontado da janela cheia de 7h, aplicado "
         "todo dia com turno noturno completo. Não sabe a posição exata "
         "do intervalo? Deixe em 0 (sem desconto, comportamento padrão).",
-        size=11, color="#A0A0A0", italic=True,
+        size=fs(11), color=TEXT_HINT, italic=True,
     )
     night_interval_f = ft.TextField(
         label="Minutos de Intervalo no Período Noturno",
         value=str(settings.get("night_interval_minutes", 0)),
         keyboard_type=ft.KeyboardType.NUMBER,
-        bgcolor="#2A2A2A", color="#F0F0F0",
-        border_color="#333333", focused_border_color="#00D2C6",
-        label_style=ft.TextStyle(color="#A0A0A0"),
+        bgcolor=BG_INPUT, color=TEXT_INPUT,
+        border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+        label_style=ft.TextStyle(color=TEXT_HINT),
     )
     def _save_night_interval(e):
         try:
@@ -966,7 +979,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         "— folga que sua empresa concede além do mínimo legal, ex: "
         "sábado de folga trabalhado). Confirme com seu RH ou compare "
         "com um holerite real antes de mudar do padrão.",
-        size=11, color="#A0A0A0", italic=True,
+        size=fs(11), color=TEXT_HINT, italic=True,
     )
 
     def _set_kyujitsu_mode(mode):
@@ -1024,7 +1037,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
     leader_addon_row = ft.Row(controls=[
         leader_addon_switch,
         ft.Text("Usar Adicional de Líder no arredondamento de extra/noturno/domingo",
-                size=12, color=TEXT_SECONDARY, expand=True),
+                size=fs(12), color=TEXT_SECONDARY, expand=True),
     ], spacing=8)
 
     # Escondido por enquanto (a pedido do usuário) — código mantido
@@ -1108,18 +1121,18 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         pin1_f = ft.TextField(
             label="Digite um PIN de 4 dígitos", password=True,
             keyboard_type=ft.KeyboardType.NUMBER, max_length=4,
-            bgcolor="#2A2A2A", color="#F0F0F0",
-            border_color="#333333", focused_border_color="#00D2C6",
-            label_style=ft.TextStyle(color="#A0A0A0"),
+            bgcolor=BG_INPUT, color=TEXT_INPUT,
+            border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+            label_style=ft.TextStyle(color=TEXT_HINT),
         )
         pin2_f = ft.TextField(
             label="Confirme o PIN", password=True,
             keyboard_type=ft.KeyboardType.NUMBER, max_length=4,
-            bgcolor="#2A2A2A", color="#F0F0F0",
-            border_color="#333333", focused_border_color="#00D2C6",
-            label_style=ft.TextStyle(color="#A0A0A0"),
+            bgcolor=BG_INPUT, color=TEXT_INPUT,
+            border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+            label_style=ft.TextStyle(color=TEXT_HINT),
         )
-        erro_txt = ft.Text("", size=11, color=DANGER)
+        erro_txt = ft.Text("", size=fs(11), color=DANGER)
         ov_ref = [None]
         panel_ref = [None]
         pin_confirmado = [None]   # guarda o PIN validado do passo 1
@@ -1148,7 +1161,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         def _escolher_codigo(_=None):
             codigo = "".join(secrets.choice("0123456789") for _ in range(8))
             salvei_cb = ft.Checkbox(label="Já salvei o código em lugar seguro", value=False)
-            erro2 = ft.Text("", size=11, color=DANGER)
+            erro2 = ft.Text("", size=fs(11), color=DANGER)
 
             def _confirmar_salvou(_=None):
                 if not salvei_cb.value:
@@ -1158,17 +1171,17 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 _finalizar("code", codigo)
 
             panel_ref[0].content = ft.Column(controls=[
-                ft.Text("📝 Seu Código de Recuperação", size=14, color=TEXT_PRIMARY,
+                ft.Text("📝 Seu Código de Recuperação", size=fs(14), color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_700),
                 ft.Text("Guarde esse código em lugar seguro (papel, gerenciador "
                         "de senha). Ele NÃO será mostrado de novo — se perder "
                         "o PIN e o código, só resetando tudo.",
-                        size=10, color=TEXT_MUTED),
+                        size=fs(10), color=TEXT_MUTED),
                 ft.Container(
-                    content=ft.Text(codigo, size=22, color=ACCENT,
+                    content=ft.Text(codigo, size=fs(22), color=ACCENT_TEXT,
                                      weight=ft.FontWeight.W_800,
                                      text_align=ft.TextAlign.CENTER),
-                    bgcolor="#1A2E2C", border_radius=8, padding=14,
+                    bgcolor=BG_TINT, border_radius=8, padding=14,
                     alignment=ft.Alignment(0, 0),
                 ),
                 salvei_cb, erro2,
@@ -1194,11 +1207,11 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 return
             pin_confirmado[0] = p1
             panel_ref[0].content = ft.Column(controls=[
-                ft.Text("🔑 Como recuperar se esquecer o PIN?", size=14,
+                ft.Text("🔑 Como recuperar se esquecer o PIN?", size=fs(14),
                         color=TEXT_PRIMARY, weight=ft.FontWeight.W_700),
                 ft.Text("Como o app não tem servidor, escolha agora como "
                         "prefere entrar de novo caso esqueça o PIN.",
-                        size=10, color=TEXT_MUTED),
+                        size=fs(10), color=TEXT_MUTED),
                 ft.FilledButton(
                     "📝 Código de Recuperação (não perde dados)",
                     on_click=_escolher_codigo,
@@ -1206,7 +1219,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 ),
                 ft.Text("Gera um código pra guardar em outro lugar — "
                         "digitando ele, você entra sem perder nada.",
-                        size=9, color=TEXT_MUTED),
+                        size=fs(9), color=TEXT_MUTED),
                 ft.Container(height=4),
                 ft.OutlinedButton(
                     "🗑️ Resetar Tudo se Esquecer",
@@ -1214,16 +1227,16 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 ),
                 ft.Text("Mais simples, mas se esquecer o PIN, a única "
                         "saída é apagar todos os dados salvos.",
-                        size=9, color=TEXT_MUTED),
+                        size=fs(9), color=TEXT_MUTED),
             ], spacing=8, tight=True)
             panel_ref[0].update()
 
         panel = ft.Container(
             content=ft.Column(controls=[
-                ft.Text("🔒 Criar PIN", size=14, color=TEXT_PRIMARY,
+                ft.Text("🔒 Criar PIN", size=fs(14), color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_700),
                 ft.Text("Esse PIN será pedido toda vez que o app abrir.",
-                        size=10, color=TEXT_MUTED),
+                        size=fs(10), color=TEXT_MUTED),
                 pin1_f, pin2_f, erro_txt,
                 ft.Row(controls=[
                     ft.TextButton("Cancelar", on_click=_cancelar),
@@ -1251,11 +1264,11 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         pin_f = ft.TextField(
             label="Digite o PIN atual", password=True,
             keyboard_type=ft.KeyboardType.NUMBER, max_length=4,
-            bgcolor="#2A2A2A", color="#F0F0F0",
-            border_color="#333333", focused_border_color="#00D2C6",
-            label_style=ft.TextStyle(color="#A0A0A0"),
+            bgcolor=BG_INPUT, color=TEXT_INPUT,
+            border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+            label_style=ft.TextStyle(color=TEXT_HINT),
         )
-        erro_txt = ft.Text("", size=11, color=DANGER)
+        erro_txt = ft.Text("", size=fs(11), color=DANGER)
         ov_ref = [None]
 
         def _cancelar(_=None):
@@ -1276,7 +1289,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
 
         panel = ft.Container(
             content=ft.Column(controls=[
-                ft.Text("🔓 Desativar Bloqueio", size=14, color=TEXT_PRIMARY,
+                ft.Text("🔓 Desativar Bloqueio", size=fs(14), color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_700),
                 pin_f, erro_txt,
                 ft.Row(controls=[
@@ -1312,9 +1325,9 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             label="Cole o conteúdo do CSV aqui",
             multiline=True, min_lines=6, max_lines=12,
             hint_text="2025-08-13\n2025-12-25",
-            bgcolor="#2A2A2A", color="#F0F0F0",
-            border_color="#333333", focused_border_color="#00D2C6",
-            label_style=ft.TextStyle(color="#A0A0A0"),
+            bgcolor=BG_INPUT, color=TEXT_INPUT,
+            border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+            label_style=ft.TextStyle(color=TEXT_HINT),
         )
 
         def _close(_=None):
@@ -1340,20 +1353,20 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         panel = ft.Container(
             content=ft.Column(controls=[
                 ft.Row(controls=[
-                    ft.Text("Importar Feriados Corporativos (CSV)", size=13,
+                    ft.Text("Importar Feriados Corporativos (CSV)", size=fs(13),
                             color=TEXT_PRIMARY, weight=ft.FontWeight.W_700,
                             expand=True),
                     ft.TextButton("✕", on_click=_close,
                                   style=ft.ButtonStyle(color=TEXT_SECONDARY)),
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 ft.Text("Cole uma data por linha (feriados nacionais já se atualizam sozinhos, não precisam ser importados):",
-                        size=11, color=TEXT_SECONDARY),
+                        size=fs(11), color=TEXT_SECONDARY),
                 ft.Container(
                     content=ft.Column(controls=[
                         ft.Text("2025-08-13  ← aniversário da fábrica",
-                                size=10, color=YEN_GOLD),
+                                size=fs(10), color=YEN_GOLD),
                         ft.Text("2025-12-25  ← recesso de fim de ano",
-                                size=10, color=YEN_GOLD),
+                                size=fs(10), color=YEN_GOLD),
                     ], spacing=2, tight=True),
                     bgcolor=BG_SURFACE, border_radius=6,
                     padding=ft.Padding(left=8, right=8, top=6, bottom=6),
@@ -1368,7 +1381,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             ], spacing=10, tight=True),
             bgcolor=BG_CARD, border_radius=14, padding=16,
             width=min(360, int((page.width or 420) * 0.92)),
-            border=ft.Border.all(1, "#333333"),
+            border=ft.Border.all(1, BORDER),
         )
         bg = ft.Container(
             content=ft.Column(controls=[panel],
@@ -1384,7 +1397,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
     # Sem FilePicker (não funciona no PWA, ver _import_csv): o backup é um
     # TEXTO que o usuário copia/cola. Lógica pura em backup_* (testada);
     # aqui só a interface.
-    def _painel_backup(controles, largura=360, borda="#333333"):
+    def _painel_backup(controles, largura=360, borda=BORDER):
         painel = ft.Container(
             content=ft.Column(controls=controles, spacing=10, tight=True,
                               scroll=ft.ScrollMode.AUTO),
@@ -1401,10 +1414,10 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
 
     def _campo_backup(**kw):
         return ft.TextField(
-            multiline=True, min_lines=6, max_lines=10, text_size=10,
-            bgcolor="#2A2A2A", color="#F0F0F0",
-            border_color="#333333", focused_border_color="#00D2C6",
-            label_style=ft.TextStyle(color="#A0A0A0"), **kw)
+            multiline=True, min_lines=6, max_lines=10, text_size=fs(10),
+            bgcolor=BG_INPUT, color=TEXT_INPUT,
+            border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+            label_style=ft.TextStyle(color=TEXT_HINT), **kw)
 
     def _exportar_dados(_=None):
         ov_ref = [None]
@@ -1418,7 +1431,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             APP_VERSION,
         )
         campo = _campo_backup(value=texto, read_only=True)
-        msg = ft.Text("", size=11, color=ACCENT)
+        msg = ft.Text("", size=fs(11), color=ACCENT_TEXT)
 
         def _close(_=None):
             if ov_ref[0] in page.overlay:
@@ -1431,7 +1444,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                     cb = ft.Clipboard()
                     await cb.set(texto)
                     msg.value = "✅ Copiado! Cole em um lugar seguro (anotações, e-mail para você mesmo)."
-                    msg.color = ACCENT
+                    msg.color = ACCENT_TEXT
                 except Exception:
                     msg.value = ("Não foi possível copiar sozinho. Toque no texto, "
                                  "selecione tudo e copie manualmente.")
@@ -1441,17 +1454,17 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
 
         ov = _painel_backup([
             ft.Row(controls=[
-                ft.Text("Exportar meus dados", size=14, color=TEXT_PRIMARY,
+                ft.Text("Exportar meus dados", size=fs(14), color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_700, expand=True),
                 ft.TextButton("✕", on_click=_close,
                               style=ft.ButtonStyle(color=TEXT_SECONDARY)),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             ft.Text("Copie o texto abaixo e guarde fora do app. Ele contém seus dados "
                     "de pagamento — guarde em lugar seguro.",
-                    size=11, color=TEXT_SECONDARY),
+                    size=fs(11), color=TEXT_SECONDARY),
             ft.Text("🔒 Seu PIN e o código de recuperação NÃO entram no backup. "
                     "Depois de restaurar em outro aparelho, crie o PIN de novo em ⚙️ Config.",
-                    size=11, color=YEN_GOLD),
+                    size=fs(11), color=YEN_GOLD),
             campo,
             msg,
             ft.Row(controls=[
@@ -1468,7 +1481,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
     def _importar_dados(_=None):
         ov_ref = [None]
         campo = _campo_backup(label="Cole aqui o texto do backup")
-        msg = ft.Text("", size=11, color=DANGER)
+        msg = ft.Text("", size=fs(11), color=DANGER)
         corpo = ft.Column(spacing=10, tight=True)
 
         def _close(_=None):
@@ -1506,15 +1519,15 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
 
         def _tela_sucesso(resumo):
             corpo.controls = [
-                ft.Text("✅ Backup restaurado", size=14, color=ACCENT,
+                ft.Text("✅ Backup restaurado", size=fs(14), color=ACCENT_TEXT,
                         weight=ft.FontWeight.W_700),
                 ft.Text(f"{resumo['meses_historico']} mês(es) de histórico, "
                         f"{resumo['dias_ajustados']} dia(s) ajustado(s), "
                         f"{resumo['feriados_corp']} feriado(s) corporativo(s).",
-                        size=12, color=TEXT_SECONDARY),
+                        size=fs(12), color=TEXT_SECONDARY),
                 ft.Text("Seu PIN não faz parte do backup: se usava PIN em outro "
                         "aparelho, crie-o de novo em ⚙️ Config.",
-                        size=11, color=YEN_GOLD),
+                        size=fs(11), color=YEN_GOLD),
                 ft.FilledButton("Fechar", on_click=_fechar_e_atualizar,
                                 style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212")),
             ]
@@ -1526,20 +1539,20 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 _tela_sucesso(resumo)
             quando = resumo["exported_at"] or "data desconhecida"
             corpo.controls = [
-                ft.Text("Substituir TODOS os dados deste aparelho?", size=14,
+                ft.Text("Substituir TODOS os dados deste aparelho?", size=fs(14),
                         color=DANGER, weight=ft.FontWeight.W_700),
                 ft.Text(f"Backup de {quando}"
                         + (f" (app v{resumo['app_version']})" if resumo["app_version"] else "")
                         + f": {resumo['meses_historico']} mês(es) de histórico, "
                           f"{resumo['dias_ajustados']} dia(s) ajustado(s), "
                           f"{resumo['feriados_corp']} feriado(s) corporativo(s).",
-                        size=12, color=TEXT_SECONDARY),
+                        size=fs(12), color=TEXT_SECONDARY),
                 ft.Text("Configurações, histórico, ajustes de dia e feriados "
                         "corporativos atuais serão SUBSTITUÍDOS. Se quiser guardar "
                         "o que existe agora, cancele e use \"Exportar meus dados\" antes.",
-                        size=11, color=YEN_GOLD),
+                        size=fs(11), color=YEN_GOLD),
                 ft.Text("O PIN deste aparelho (se houver) continua como está.",
-                        size=11, color=TEXT_MUTED),
+                        size=fs(11), color=TEXT_MUTED),
                 ft.Row(controls=[
                     ft.TextButton("Cancelar", on_click=_close,
                                   style=ft.ButtonStyle(color=TEXT_SECONDARY)),
@@ -1559,14 +1572,14 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
 
         corpo.controls = [
             ft.Row(controls=[
-                ft.Text("Importar meus dados", size=14, color=TEXT_PRIMARY,
+                ft.Text("Importar meus dados", size=fs(14), color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_700, expand=True),
                 ft.TextButton("✕", on_click=_close,
                               style=ft.ButtonStyle(color=TEXT_SECONDARY)),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             ft.Text("Cole o texto de um backup feito com \"Exportar meus dados\". "
                     "Nada é alterado até você confirmar na próxima tela.",
-                    size=11, color=TEXT_SECONDARY),
+                    size=fs(11), color=TEXT_SECONDARY),
             campo,
             msg,
             ft.Row(controls=[
@@ -1607,13 +1620,13 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         panel = ft.Container(
             content=ft.Column(controls=[
                 ft.Row(controls=[
-                    ft.Text("Apagar Todos os Dados?", size=14,
+                    ft.Text("Apagar Todos os Dados?", size=fs(14),
                             color=DANGER, weight=ft.FontWeight.W_700, expand=True),
                     ft.TextButton("✕", on_click=_close,
                                   style=ft.ButtonStyle(color=TEXT_SECONDARY)),
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 ft.Text("Isso apaga permanentemente configurações, histórico e feriados.",
-                        size=12, color=TEXT_SECONDARY),
+                        size=fs(12), color=TEXT_SECONDARY),
                 ft.Row(controls=[
                     ft.TextButton("Cancelar", on_click=_close,
                                   style=ft.ButtonStyle(color=TEXT_SECONDARY)),
@@ -1636,11 +1649,90 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         page.update()
 
 
+    # ═══ 🎨 Personalização (v2.66): tema + tamanho da interface ═══
+    def _abrir_personalizacao(_=None):
+        ov_ref = [None]
+
+        def _close(_=None):
+            if ov_ref[0] in page.overlay:
+                page.overlay.remove(ov_ref[0])
+            page.update()
+
+        def _escolher(chave, valor):
+            def _h(_=None):
+                if settings.get(chave) == valor:
+                    return
+                settings[chave] = valor
+                _save()
+                _close()
+                refresh_all()                 # repinta tudo com o tema/tamanho novo
+                _abrir_personalizacao()       # reabre já com as cores novas
+            return _h
+
+        def _opcao(rotulo, ativo, ao_clicar):
+            if ativo:
+                return ft.FilledButton("✓ " + rotulo, on_click=ao_clicar,
+                                       style=ft.ButtonStyle(bgcolor=ACCENT_DARK))
+            return ft.OutlinedButton(rotulo, on_click=ao_clicar)
+
+        tema_cur = tema_valido(settings.get("theme"))
+        esc_cur = escala_fonte_valida(settings.get("ui_font_scale"))
+        altura = min(560, int((page.height or 720) * 0.88))
+        panel = ft.Container(
+            content=ft.Column(controls=[
+                ft.Row(controls=[
+                    ft.Text("🎨 Personalização", size=fs(15), color=TEXT_PRIMARY,
+                            weight=ft.FontWeight.W_700, expand=True),
+                    ft.TextButton("✕", on_click=_close,
+                                  style=ft.ButtonStyle(color=TEXT_SECONDARY)),
+                ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                ft.Text("TEMA", size=fs(10), color=ACCENT_TEXT, weight=ft.FontWeight.W_700),
+                ft.Row(controls=[
+                    _opcao(nome, tid == tema_cur, _escolher("theme", tid))
+                    for tid, nome in TEMAS_DISPONIVEIS
+                ], wrap=True, spacing=8, run_spacing=8),
+                ft.Text("TAMANHO DA INTERFACE", size=fs(10), color=ACCENT_TEXT,
+                        weight=ft.FontWeight.W_700),
+                ft.Row(controls=[
+                    _opcao(nome, abs(val - esc_cur) < 1e-9, _escolher("ui_font_scale", val))
+                    for val, nome in ESCALAS_FONTE
+                ], wrap=True, spacing=8, run_spacing=8),
+                ft.Text("A escolha vale já e fica salva neste aparelho. Os botões ‹ › "
+                        "do calendário e o gesto de deslizar não mudam.",
+                        size=fs(10), color=TEXT_MUTED),
+                ft.TextButton("Fechar", on_click=_close,
+                              style=ft.ButtonStyle(color=TEXT_SECONDARY)),
+            ], spacing=12, scroll=ft.ScrollMode.AUTO),
+            bgcolor=BG_CARD, border_radius=14, padding=16,
+            width=min(340, int((page.width or 420) * 0.92)),
+            height=altura,
+            border=ft.Border.all(1, BORDER),
+        )
+        bg = ft.Container(
+            content=ft.Column(controls=[panel],
+                              alignment=ft.MainAxisAlignment.CENTER,
+                              horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            bgcolor="#CC000000", expand=True, alignment=ft.Alignment(0, 0),
+        )
+        ov_ref[0] = bg
+        page.overlay.append(bg)
+        page.update()
+
     return ft.Column(
         controls=[
-            ft.Text("⚙️  Configurações", size=scaled(16),
+            ft.Text("⚙️  Configurações", size=fs(scaled(16)),
                     color=TEXT_PRIMARY, weight=ft.FontWeight.W_700),
             ft.Container(height=4),
+
+            # ═══ 🎨 Personalização (v2.66) ═══
+            card(ft.Column(controls=[
+                section_header("PERSONALIZAÇÃO"),
+                ft.Text("Tema (claro, escuro e outras paletas) e tamanho da interface.",
+                        size=fs(11), color=TEXT_SECONDARY),
+                ft.FilledButton("🎨 Personalizar aparência",
+                                on_click=_abrir_personalizacao,
+                                style=ft.ButtonStyle(bgcolor=ACCENT_DARK)),
+            ], spacing=10, tight=True)),
 
             # ═══ 🔒 Travar escala anterior (v2.61) ═══
             eras_card,
@@ -1654,7 +1746,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                     "5×2: segunda a sexta (turno comercial)  |  "
                     "Alternado Semanal: 1 semana dia + 1 semana noite  |  "
                     "Alternado Mensal: 1 mês dia + 1 mês noite",
-                    size=9, color=TEXT_MUTED,
+                    size=fs(9), color=TEXT_MUTED,
                 ),
                 rest_pattern_row_container,
             ], spacing=12, tight=True)),
@@ -1709,7 +1801,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 section_header("BACKUP DOS MEUS DADOS"),
                 ft.Text("Seus dados ficam só neste aparelho. Exporte uma cópia para "
                         "guardar fora do app ou levar para outro aparelho.",
-                        size=11, color=TEXT_SECONDARY),
+                        size=fs(11), color=TEXT_SECONDARY),
                 ft.FilledButton(
                     "Exportar meus dados",
                     icon="download",
@@ -1722,7 +1814,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                     on_click=_importar_dados,
                 ),
                 ft.Text("O backup não inclui PIN nem código de recuperação.",
-                        size=10, color=TEXT_MUTED),
+                        size=fs(10), color=TEXT_MUTED),
             ], spacing=10, tight=True)),
 
             card(ft.Column(controls=[
@@ -1734,7 +1826,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                     style=ft.ButtonStyle(bgcolor=ACCENT_DARK),
                 ),
                 ft.Text("Formato: AAAA-MM-DD por linha (feriados)",
-                        size=10, color=TEXT_MUTED),
+                        size=fs(10), color=TEXT_MUTED),
                 ft.Container(height=4),
                 ft.OutlinedButton(
                     "Apagar Todos os Dados Locais",
@@ -1751,13 +1843,13 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 section_header("TERMOS E LICENÇA"),
                 ft.Text(
                     f"✅ Termos aceitos em: {settings.get('disclaimer_accepted_at') or '—'}",
-                    size=11, color=TEXT_SECONDARY,
+                    size=fs(11), color=TEXT_SECONDARY,
                 ),
                 ft.Text(
                     "Projeto distribuído sob Licença MIT — código aberto, "
                     "gratuito, fornecido \"como está\", sem garantias. Veja o "
                     "arquivo LICENSE no repositório do GitHub.",
-                    size=10, color=TEXT_MUTED,
+                    size=fs(10), color=TEXT_MUTED,
                 ),
             ], spacing=8, tight=True)),
 

@@ -67,9 +67,34 @@ def _set_scale(mod, valor):
         mod.SCALE = valor
 
 
+def _tokens_de_tema():
+    """Nomes de cor que o ui_theme.py (v2.66+) controla. Vazio em commits antigos."""
+    try:
+        import ui_theme
+        # ACCENT_TEXT substituiu 'ACCENT' (que nunca foi token) em textos: não conta
+        return set(getattr(ui_theme, "TOKENS_TEMA", ())) - {"ACCENT_TEXT"}
+    except Exception:
+        return set()
+
+
+_HEX = re.compile(r"#[0-9a-fA-F]{6,8}")
+
+
 def _fn(f):
     c = f.__code__
-    consts = tuple(x for x in c.co_consts if isinstance(x, (str, int, float, bool, type(None))))
+    consts = [x for x in c.co_consts if isinstance(x, (str, int, float, bool, type(None)))]
+    # v2.66: uma cor que antes era literal ("#333333") e agora é um token de tema
+    # (BORDER) vira nome GLOBAL em vez de constante. Para a comparação continuar
+    # significando "mesmo comportamento", o token entra com o SEU VALOR no tema
+    # escuro, e as constantes são comparadas sem ordem e sem diferenciar
+    # maiúsculas/minúsculas em cores hexadecimais (que o Flet também não diferencia).
+    tokens = _tokens_de_tema()
+    g = getattr(f, "__globals__", {})
+    for n in c.co_names:
+        if n in tokens and isinstance(g.get(n), str):
+            consts.append(g[n])
+    consts = tuple(sorted(((x.lower() if isinstance(x, str) and _HEX.fullmatch(x) else x)
+                           for x in consts), key=repr))
     # co_names fica de fora de proposito: dependencias injetadas por parametro
     # (Fase 6) viram variaveis livres/locais em vez de globais. O comportamento
     # delas e comparado pelo nivel 5 (handlers).
@@ -79,6 +104,9 @@ def _fn(f):
 def dump(o, vistos=None):
     vistos = vistos if vistos is not None else set()
     if isinstance(o, str):
+        # cor hexadecimal: o Flet não diferencia maiúsculas de minúsculas
+        if _HEX.fullmatch(o):
+            return o.lower()
         # horários gerados na hora (ex.: exported_at do backup) não são diferença real
         return re.sub(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}", "<agora>", o)
     if isinstance(o, (int, float, bool, type(None), bytes)):

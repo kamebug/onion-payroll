@@ -16,6 +16,7 @@ from payroll_calc import (
     parse_e_mesclar_feriados_corp_csv,
 )
 from ui_theme import (
+    com_deslize,
     ACCENT,
     ACCENT_DARK,
     ACCENT_LITE,
@@ -24,6 +25,19 @@ from ui_theme import (
     TEXT_MUTED,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
+    ACCENT_FOCUS,
+    BG_CELL,
+    BG_CELL_ALT,
+    BG_INPUT,
+    BORDER,
+    CELL_LINE,
+    SAT_TEXT,
+    SUN_TEXT,
+    TEXT_CELL,
+    TEXT_HINT,
+    TEXT_INPUT,
+    ACCENT_TEXT,
+    fs,
 )
 
 
@@ -65,15 +79,15 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
         date_f = ft.TextField(
             label="Data (AAAA-MM-DD)",
             value=f"{view_year}-01-01",
-            bgcolor="#2A2A2A", color="#F0F0F0",
-            border_color="#333333", focused_border_color="#00D2C6",
-            label_style=ft.TextStyle(color="#A0A0A0"),
+            bgcolor=BG_INPUT, color=TEXT_INPUT,
+            border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+            label_style=ft.TextStyle(color=TEXT_HINT),
         )
         note_f = ft.TextField(
             label="Descrição (opcional)",
-            bgcolor="#2A2A2A", color="#F0F0F0",
-            border_color="#333333", focused_border_color="#00D2C6",
-            label_style=ft.TextStyle(color="#A0A0A0"),
+            bgcolor=BG_INPUT, color=TEXT_INPUT,
+            border_color=BORDER, focused_border_color=ACCENT_FOCUS,
+            label_style=ft.TextStyle(color=TEXT_HINT),
         )
         def _save(_=None):
             try:
@@ -95,7 +109,7 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
         panel = ft.Container(
             content=ft.Column(controls=[
                 ft.Row(controls=[
-                    ft.Text("Adicionar Feriado Corporativo", size=13,
+                    ft.Text("Adicionar Feriado Corporativo", size=fs(13),
                             color=TEXT_PRIMARY, weight=ft.FontWeight.W_700,
                             expand=True),
                     ft.TextButton("✕", on_click=_close_ov,
@@ -151,8 +165,8 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
         for d in range(1, last_d + 1):
             is_corp = d in hc
             wc = (date(view_year, m, d).weekday() + 1) % 7
-            num_c = "#EF4444" if wc == 0 else ("#60A5FA" if wc == 6 else "#E8EDF2")
-            bg_c = "#B45309" if is_corp else "#1a1a2e"
+            num_c = SUN_TEXT if wc == 0 else (SAT_TEXT if wc == 6 else TEXT_CELL)
+            bg_c = "#B45309" if is_corp else BG_CELL
 
             def _toggle(e, _d=d, _m=m, _cell=None):
                 _mk = f"{view_year}-{_m:02d}"
@@ -172,24 +186,24 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
                 save_json(page, "onion_holidays_corp", hc2)
                 # Atualizar só a célula clicada sem reconstruir a aba inteira
                 if e.control:
-                    e.control.bgcolor = "#B45309" if _is_now_corp else "#0d1520"
+                    e.control.bgcolor = "#B45309" if _is_now_corp else BG_CELL_ALT
                     e.control.border = (ft.Border.all(1, "#F59E0B") if _is_now_corp
-                                        else ft.Border.all(1, "#333333"))
+                                        else ft.Border.all(1, BORDER))
                     if e.control.content:
-                        e.control.content.color = ("#E8EDF2" if _is_now_corp
-                                                    else ("#EF4444" if (date(view_year,_m,_d).weekday()+1)%7==0
-                                                    else ("#60A5FA" if (date(view_year,_m,_d).weekday()+1)%7==6
-                                                    else "#E8EDF2")))
+                        e.control.content.color = (TEXT_CELL if _is_now_corp
+                                                    else (SUN_TEXT if (date(view_year,_m,_d).weekday()+1)%7==0
+                                                    else (SAT_TEXT if (date(view_year,_m,_d).weekday()+1)%7==6
+                                                    else TEXT_CELL)))
                     e.control.update()
 
             cells.append(ft.Container(
-                content=ft.Text(str(d), size=9, color=num_c,
+                content=ft.Text(str(d), size=fs(9), color=num_c,
                                 text_align=ft.TextAlign.CENTER,
                                 weight=ft.FontWeight.W_700 if is_corp else ft.FontWeight.NORMAL),
                 bgcolor=bg_c, border_radius=4,
                 width=28, height=28,
                 alignment=ft.Alignment(0, 0),
-                border=ft.Border.all(1, "#F97316") if is_corp else ft.Border.all(1, "#2a1a3a"),
+                border=ft.Border.all(1, "#F97316") if is_corp else ft.Border.all(1, CELL_LINE),
                 on_click=_toggle, ink=True,
             ))
 
@@ -204,9 +218,9 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
             content=ft.Column(controls=[
                 ft.Row(controls=[
                     ft.Text(f"{month_names_jp[m-1]} {month_names_pt[m-1]}",
-                            size=11, color=ACCENT_LITE,
+                            size=fs(11), color=ACCENT_LITE,
                             weight=ft.FontWeight.W_700),
-                    ft.Text(f"🟧 {corp_count}", size=10, color="#F59E0B")
+                    ft.Text(f"🟧 {corp_count}", size=fs(10), color="#F59E0B")
                     if corp_count else ft.Container(),
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 *rows,
@@ -214,20 +228,20 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
             bgcolor=BG_CARD, border_radius=10,
             padding=ft.Padding(left=8, right=8, top=8, bottom=8),
             margin=ft.Padding(left=0, right=0, top=4, bottom=4),
-            border=ft.Border.all(1, "#2a1a3a"),
+            border=ft.Border.all(1, CELL_LINE),
         )
 
     # Instrução
     instruction = ft.Container(
         content=ft.Text(
             "Toque em qualquer dia para marcar/desmarcar como feriado corporativo 🟧",
-            size=11, color=TEXT_MUTED, text_align=ft.TextAlign.CENTER,
+            size=fs(11), color=TEXT_MUTED, text_align=ft.TextAlign.CENTER,
         ),
         padding=ft.Padding(left=8, right=8, top=4, bottom=4),
     )
 
     # ── Buscar feriados-empresa.csv publicado no repositório ──────────
-    fetch_status = ft.Text("", size=11, color=TEXT_MUTED,
+    fetch_status = ft.Text("", size=fs(11), color=TEXT_MUTED,
                             text_align=ft.TextAlign.CENTER)
 
     def _buscar_feriados_empresa(_=None):
@@ -268,23 +282,23 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
     total_corp = sum(len(v) for k, v in hols_corp.items()
                      if k.startswith(str(view_year)))
 
-    return ft.Column(
+    return com_deslize(ft.Column(
         controls=[
             ft.Row(controls=[
                 ft.TextButton("‹", on_click=_prev_year,
-                              style=ft.ButtonStyle(color=ACCENT)),
+                              style=ft.ButtonStyle(color=ACCENT_TEXT)),
                 ft.Text(f"Feriados Corporativos {view_year}",
-                        size=15, color=TEXT_PRIMARY,
+                        size=fs(15), color=TEXT_PRIMARY,
                         weight=ft.FontWeight.W_700, expand=True,
                         text_align=ft.TextAlign.CENTER),
                 ft.TextButton("›", on_click=_next_year,
-                              style=ft.ButtonStyle(color=ACCENT)),
+                              style=ft.ButtonStyle(color=ACCENT_TEXT)),
             ]),
             instruction,
             fetch_empresa_btn,
             ft.Container(
                 content=ft.Text(f"Total: {total_corp} dia(s) em {view_year}",
-                                size=12, color="#F59E0B",
+                                size=fs(12), color="#F59E0B",
                                 text_align=ft.TextAlign.CENTER),
                 visible=total_corp > 0,
             ),
@@ -293,4 +307,4 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
         spacing=2,
         scroll=ft.ScrollMode.AUTO,
         expand=True,
-    )
+    ), _prev_year, _next_year)
