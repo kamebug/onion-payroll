@@ -35,6 +35,7 @@ from ui_theme import (
     ACCENT_TEXT,
     fs,
     ACCENT,
+    tema_atual,
 )
 
 
@@ -139,8 +140,8 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
 
     # ── Seções do manual ─────────────────────────────────────────────
     APP_URL = "https://kamebug.github.io/onion-payroll/"
-    FEEDBACK_URL = APP_URL + "feedback.html?build=" + build_id
-    COMPARTILHAR_URL = APP_URL + "compartilhar.html"
+    FEEDBACK_URL = APP_URL + "feedback.html?build=" + build_id + "&tema=" + tema_atual()
+    COMPARTILHAR_URL = APP_URL + "compartilhar.html?tema=" + tema_atual()
     # v2.37: trocado ft.Text(selectable=True) por ft.TextField(read_only=True)
     # — sugestão do usuário, ainda não testada antes nesta conversa.
     # TextField é widget de INPUT nativo (usado em dezenas de lugares
