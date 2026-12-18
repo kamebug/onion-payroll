@@ -524,6 +524,7 @@ from ui_theme import (
     ACCENT_TEXT, fs, _paleta, PALETA_CLARA, PALETA_NORD, PALETA_DRACULA,
     PALETA_GRUVBOX, TEMAS_DISPONIVEIS, TEMAS_CLAROS, tema_e_claro, ESCALAS_FONTE,
     FONT_SCALE, escala_fonte_valida, set_font_scale, aplicar_aparencia,
+    YUKYU_TEXT, DOMINGO_TEXT,
 )  # noqa: F401
 
 # VERSÃO E BUILD

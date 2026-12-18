@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 61
+TESTES_ESPERADOS = 64
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -915,6 +915,9 @@ class TestPaletasEPersonalizacao(unittest.TestCase):
         ("SAT_TEXT", ("BG_CELL", "BG_CELL_ALT")),
         ("SUN_TEXT", ("BG_CELL", "BG_CELL_ALT")),
         ("TEXT_PRIMARY", ("BG_TINT",)),
+        ("YUKYU_TEXT", ("BG_CARD",)),
+        ("DOMINGO_TEXT", ("BG_CARD",)),
+        ("TEXT_SECONDARY", ("BG_SURFACE",)),
     )
 
     def setUp(self):
@@ -967,6 +970,36 @@ class TestPaletasEPersonalizacao(unittest.TestCase):
     def test_padroes_de_settings_nao_mudam_o_app(self):
         self.assertEqual(M.DEFAULT_SETTINGS["theme"], "dark")
         self.assertEqual(M.DEFAULT_SETTINGS["ui_font_scale"], 1.0)
+
+    def test_modulo_com_outro_nome_tambem_recebe_o_tema(self):
+        """O main.py do Flet pode ser carregado com qualquer nome de módulo; o
+        tema tem de chegar nele mesmo assim (bug visto no celular: fundo escuro
+        com texto de tema claro)."""
+        fake = types.ModuleType("flet_script_qualquer")
+        fake.TOKENS_TEMA = self.ui.TOKENS_TEMA
+        fake.BG_DEEP = self.ui.BG_DEEP
+        sys.modules["flet_script_qualquer"] = fake
+        try:
+            self.ui.set_theme("light")
+            self.assertEqual(fake.BG_DEEP, self.ui.PALETA_CLARA["BG_DEEP"])
+            self.ui.set_theme("dark")
+            self.assertEqual(fake.BG_DEEP, self.ui.PALETA_ESCURA["BG_DEEP"])
+        finally:
+            del sys.modules["flet_script_qualquer"]
+
+    def test_fundo_claro_e_cinza_e_cartao_branco(self):
+        pal = self.ui.PALETA_CLARA
+        self.assertEqual(pal["BG_CARD"], "#FFFFFF")
+        self.assertNotEqual(pal["BG_DEEP"], pal["BG_CARD"])
+        self.assertGreater(_luminancia(pal["BG_DEEP"]), 0.75)
+
+    def test_celula_de_feriado_corporativo_tem_numero_branco(self):
+        raiz = M.build_holidays_tab(pagina_falsa(), montar_estado(), MagicMock())
+        achados = [c for c in percorrer(raiz)
+                   if getattr(c, "bgcolor", None) == "#B45309"
+                   and getattr(c, "content", None) is not None]
+        for c in achados:
+            self.assertEqual(c.content.color, "#FFFFFF")
 
     def test_botao_abre_a_janela_e_escolher_tema_salva_e_repinta(self):
         st = montar_estado()

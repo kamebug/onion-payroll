@@ -105,6 +105,8 @@ BG_CELL_ALT    = "#0d1520"   # célula desmarcada (após alternar) na grade
 CELL_LINE      = "#2a1a3a"   # contorno da célula/mês na grade de feriados
 TEXT_CELL      = "#E8EDF2"   # número do dia na grade de feriados
 ACCENT_TEXT    = "#00C2A8"   # turquesa usado como COR DE TEXTO/ícone sobre cards (v2.66)
+YUKYU_TEXT     = "#FFB74D"   # valor do Yukyu no holerite (texto sobre card)
+DOMINGO_TEXT   = "#EF9A9A"   # valor do Domingo (法定休出) no holerite (texto sobre card)
 
 
 # Escala global — ajustada conforme tamanho da janela (por main())
@@ -137,6 +139,7 @@ TOKENS_TEMA = (
     "TEXT_SOFT", "TEXT_SOFT2", "TEXT_DIM",
     "CELL_BORDER", "LEG_BORDER", "SAT_TEXT", "SUN_TEXT",
     "BG_CELL", "BG_CELL_ALT", "CELL_LINE", "TEXT_CELL", "ACCENT_TEXT",
+    "YUKYU_TEXT", "DOMINGO_TEXT",
 )
 
 # Paleta ESCURA = os valores de sempre (lidos das constantes acima).
@@ -153,15 +156,16 @@ def _paleta(**mudancas) -> dict:
 # legível: test_render.py exige contraste mínimo WCAG AA 4,5:1 nos pares
 # texto/fundo de todas as paletas, exceto a escura original).
 PALETA_CLARA = _paleta(
-    BG_DEEP="#F3F4F6", BG_CARD="#FFFFFF", BG_SURFACE="#E5E7EB",
-    ACCENT_LITE="#00796B", ACCENT_DARK="#007A6E", ACCENT_TEXT="#00796B",
+    BG_DEEP="#E9ECEF", BG_CARD="#FFFFFF", BG_SURFACE="#E5E7EB",
+    ACCENT_LITE="#006D60", ACCENT_DARK="#007A6E", ACCENT_TEXT="#006D60",
     TEXT_PRIMARY="#111827", TEXT_SECONDARY="#4B5563", TEXT_MUTED="#4B5563",
     SUCCESS="#047857", WARNING="#92400E", DANGER="#B91C1C", YEN_GOLD="#8A5A00",
     BORDER="#D1D5DB", TEXT_HINT="#4B5563", BG_INPUT="#F3F4F6", TEXT_INPUT="#111827",
-    ACCENT_FOCUS="#00796B", BG_TINT="#E0F2F1", BG_PANEL="#EEF0F3", BG_CODE="#EDEFF2",
+    ACCENT_FOCUS="#006D60", BG_TINT="#E0F2F1", BG_PANEL="#EEF0F3", BG_CODE="#EDEFF2",
     TEXT_SOFT="#1F2937", TEXT_SOFT2="#374151", TEXT_DIM="#5B6472",
     CELL_BORDER="#D1D5DB", LEG_BORDER="#9CA3AF", SAT_TEXT="#1D4ED8", SUN_TEXT="#B91C1C",
     BG_CELL="#EEF2FF", BG_CELL_ALT="#F3F4F6", CELL_LINE="#C7D2FE", TEXT_CELL="#1F2937",
+    YUKYU_TEXT="#B45309", DOMINGO_TEXT="#9F1239",
 )
 PALETA_NORD = _paleta(
     BG_DEEP="#2E3440", BG_CARD="#3B4252", BG_SURFACE="#434C5E",
@@ -229,13 +233,22 @@ def set_theme(nome: str) -> str:
     g = globals()
     for token, valor in paleta.items():
         g[token] = valor
-    for nome_mod in _MODULOS_COM_TOKENS:
-        mod = sys.modules.get(nome_mod)
-        if mod is None or mod is sys.modules.get(__name__):
+    proprio = sys.modules.get(__name__)
+    for mod in list(sys.modules.values()):
+        if mod is None or mod is proprio:
             continue
-        for token, valor in paleta.items():
-            if hasattr(mod, token):
-                setattr(mod, token, valor)
+        try:
+            # módulo de interface = o que importou os tokens daqui (por nome
+            # conhecido OU por ter o mesmo TOKENS_TEMA). O main.py do Flet pode ser
+            # carregado com um nome de módulo qualquer, então só o nome não basta.
+            conhecido = getattr(mod, "__name__", "") in _MODULOS_COM_TOKENS
+            if not (conhecido or getattr(mod, "TOKENS_TEMA", None) is TOKENS_TEMA):
+                continue
+            for token, valor in paleta.items():
+                if hasattr(mod, token):
+                    setattr(mod, token, valor)
+        except Exception:
+            continue
     return nome
 
 
