@@ -106,6 +106,7 @@ CELL_LINE      = "#2a1a3a"   # contorno da célula/mês na grade de feriados
 TEXT_CELL      = "#E8EDF2"   # número do dia na grade de feriados
 ACCENT_TEXT    = "#00C2A8"   # turquesa usado como COR DE TEXTO/ícone sobre cards (v2.66)
 YUKYU_TEXT     = "#FFB74D"   # valor do Yukyu no holerite (texto sobre card)
+SCRIM          = "#CC000000"   # fundo translúcido atrás das janelas (diálogos)
 DOMINGO_TEXT   = "#EF9A9A"   # valor do Domingo (法定休出) no holerite (texto sobre card)
 
 
@@ -139,7 +140,7 @@ TOKENS_TEMA = (
     "TEXT_SOFT", "TEXT_SOFT2", "TEXT_DIM",
     "CELL_BORDER", "LEG_BORDER", "SAT_TEXT", "SUN_TEXT",
     "BG_CELL", "BG_CELL_ALT", "CELL_LINE", "TEXT_CELL", "ACCENT_TEXT",
-    "YUKYU_TEXT", "DOMINGO_TEXT",
+    "YUKYU_TEXT", "DOMINGO_TEXT", "SCRIM",
 )
 
 # Paleta ESCURA = os valores de sempre (lidos das constantes acima).
@@ -166,6 +167,7 @@ PALETA_CLARA = _paleta(
     CELL_BORDER="#D1D5DB", LEG_BORDER="#9CA3AF", SAT_TEXT="#1D4ED8", SUN_TEXT="#B91C1C",
     BG_CELL="#EEF2FF", BG_CELL_ALT="#F3F4F6", CELL_LINE="#C7D2FE", TEXT_CELL="#1F2937",
     YUKYU_TEXT="#B45309", DOMINGO_TEXT="#9F1239",
+    SCRIM="#D9E5E7EB",     # cinza bem claro translúcido
 )
 PALETA_NORD = _paleta(
     BG_DEEP="#2E3440", BG_CARD="#3B4252", BG_SURFACE="#434C5E",

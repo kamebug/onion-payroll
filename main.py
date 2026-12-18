@@ -524,7 +524,7 @@ from ui_theme import (
     ACCENT_TEXT, fs, _paleta, PALETA_CLARA, PALETA_NORD, PALETA_DRACULA,
     PALETA_GRUVBOX, TEMAS_DISPONIVEIS, TEMAS_CLAROS, tema_e_claro, ESCALAS_FONTE,
     FONT_SCALE, escala_fonte_valida, set_font_scale, aplicar_aparencia,
-    YUKYU_TEXT, DOMINGO_TEXT,
+    YUKYU_TEXT, DOMINGO_TEXT, SCRIM,
 )  # noqa: F401
 
 # VERSÃO E BUILD
@@ -930,7 +930,7 @@ async def main(page: ft.Page):
         )
         erro_txt = ft.Text("", size=fs(12), color=DANGER)
         entrar_btn = ft.FilledButton("Entrar",
-                                      style=ft.ButtonStyle(bgcolor=ACCENT_DARK))
+                                      style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212"))
         esqueci_link = ft.TextButton("Esqueci o PIN", style=ft.ButtonStyle(color=TEXT_MUTED))
 
         def _bloquear_tentativas():
@@ -1024,7 +1024,7 @@ async def main(page: ft.Page):
                     ft.Row(controls=[
                         ft.TextButton("Cancelar", on_click=_fechar),
                         ft.FilledButton("Confirmar", on_click=_validar_codigo,
-                                        style=ft.ButtonStyle(bgcolor=ACCENT_DARK)),
+                                        style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212")),
                     ], alignment=ft.MainAxisAlignment.END),
                     ft.Divider(height=1, color=BORDER),
                     ft.Text("Perdeu o código também? A única saída é "
@@ -1064,7 +1064,7 @@ async def main(page: ft.Page):
             ov = ft.Container(
                 content=ft.Row([panel], alignment=ft.MainAxisAlignment.CENTER),
                 alignment=ft.Alignment(0, 0),
-                bgcolor="#CC000000", expand=True,
+                bgcolor=SCRIM, expand=True,
             )
             ov_ref[0] = ov
             page.overlay.append(ov)

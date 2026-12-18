@@ -58,6 +58,7 @@ from ui_theme import (
     tema_valido,
     escala_fonte_valida,
     fs,
+    SCRIM,
 )
 
 
@@ -1187,7 +1188,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 salvei_cb, erro2,
                 ft.Row(controls=[
                     ft.FilledButton("Confirmar", on_click=_confirmar_salvou,
-                                    style=ft.ButtonStyle(bgcolor=ACCENT_DARK)),
+                                    style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212")),
                 ], alignment=ft.MainAxisAlignment.END),
             ], spacing=10, tight=True)
             panel_ref[0].update()
@@ -1215,7 +1216,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 ft.FilledButton(
                     "📝 Código de Recuperação (não perde dados)",
                     on_click=_escolher_codigo,
-                    style=ft.ButtonStyle(bgcolor=ACCENT_DARK),
+                    style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212"),
                 ),
                 ft.Text("Gera um código pra guardar em outro lugar — "
                         "digitando ele, você entra sem perder nada.",
@@ -1241,7 +1242,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 ft.Row(controls=[
                     ft.TextButton("Cancelar", on_click=_cancelar),
                     ft.FilledButton("Continuar", on_click=_ir_pra_passo2,
-                                    style=ft.ButtonStyle(bgcolor=ACCENT_DARK)),
+                                    style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212")),
                 ], alignment=ft.MainAxisAlignment.END),
             ], spacing=10, tight=True),
             bgcolor=BG_CARD, border_radius=12, padding=16,
@@ -1251,7 +1252,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         ov = ft.Container(
             content=ft.Row([panel], alignment=ft.MainAxisAlignment.CENTER),
             alignment=ft.Alignment(0, 0),
-            bgcolor="#CC000000", expand=True,
+            bgcolor=SCRIM, expand=True,
         )
         ov_ref[0] = ov
         page.overlay.append(ov)
@@ -1295,7 +1296,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                 ft.Row(controls=[
                     ft.TextButton("Cancelar", on_click=_cancelar),
                     ft.FilledButton("Confirmar", on_click=_confirmar,
-                                    style=ft.ButtonStyle(bgcolor=ACCENT_DARK)),
+                                    style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212")),
                 ], alignment=ft.MainAxisAlignment.END),
             ], spacing=10, tight=True),
             bgcolor=BG_CARD, border_radius=12, padding=16,
@@ -1304,7 +1305,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         ov = ft.Container(
             content=ft.Row([panel], alignment=ft.MainAxisAlignment.CENTER),
             alignment=ft.Alignment(0, 0),
-            bgcolor="#CC000000", expand=True,
+            bgcolor=SCRIM, expand=True,
         )
         ov_ref[0] = ov
         page.overlay.append(ov)
@@ -1387,7 +1388,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             content=ft.Column(controls=[panel],
                               alignment=ft.MainAxisAlignment.CENTER,
                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor="#CC000000", expand=True, alignment=ft.Alignment(0, 0),
+            bgcolor=SCRIM, expand=True, alignment=ft.Alignment(0, 0),
         )
         ov_ref[0] = bg
         page.overlay.append(bg)
@@ -1409,7 +1410,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             content=ft.Column(controls=[painel],
                               alignment=ft.MainAxisAlignment.CENTER,
                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor="#CC000000", expand=True, alignment=ft.Alignment(0, 0),
+            bgcolor=SCRIM, expand=True, alignment=ft.Alignment(0, 0),
         )
 
     def _campo_backup(**kw):
@@ -1642,7 +1643,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             content=ft.Column(controls=[panel],
                               alignment=ft.MainAxisAlignment.CENTER,
                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor="#CC000000", expand=True, alignment=ft.Alignment(0, 0),
+            bgcolor=SCRIM, expand=True, alignment=ft.Alignment(0, 0),
         )
         ov_ref[0] = bg
         page.overlay.append(bg)
@@ -1672,7 +1673,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
         def _opcao(rotulo, ativo, ao_clicar):
             if ativo:
                 return ft.FilledButton("✓ " + rotulo, on_click=ao_clicar,
-                                       style=ft.ButtonStyle(bgcolor=ACCENT_DARK))
+                                       style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212"))
             return ft.OutlinedButton(rotulo, on_click=ao_clicar)
 
         tema_cur = tema_valido(settings.get("theme"))
@@ -1712,7 +1713,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
             content=ft.Column(controls=[panel],
                               alignment=ft.MainAxisAlignment.CENTER,
                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor="#CC000000", expand=True, alignment=ft.Alignment(0, 0),
+            bgcolor=SCRIM, expand=True, alignment=ft.Alignment(0, 0),
         )
         ov_ref[0] = bg
         page.overlay.append(bg)
@@ -1731,7 +1732,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                         size=fs(11), color=TEXT_SECONDARY),
                 ft.FilledButton("🎨 Personalizar aparência",
                                 on_click=_abrir_personalizacao,
-                                style=ft.ButtonStyle(bgcolor=ACCENT_DARK)),
+                                style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212")),
             ], spacing=10, tight=True)),
 
             # ═══ 🔒 Travar escala anterior (v2.61) ═══
@@ -1806,7 +1807,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                     "Exportar meus dados",
                     icon="download",
                     on_click=_exportar_dados,
-                    style=ft.ButtonStyle(bgcolor=ACCENT_DARK),
+                    style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212"),
                 ),
                 ft.OutlinedButton(
                     "Importar meus dados",
@@ -1823,7 +1824,7 @@ def build_settings_tab(page: ft.Page, state: dict, refresh_all, *,
                     "Importar Calendário da Fábrica (.csv)",
                     icon="upload",
                     on_click=_import_csv,
-                    style=ft.ButtonStyle(bgcolor=ACCENT_DARK),
+                    style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212"),
                 ),
                 ft.Text("Formato: AAAA-MM-DD por linha (feriados)",
                         size=fs(10), color=TEXT_MUTED),

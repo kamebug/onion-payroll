@@ -35,6 +35,7 @@ from ui_theme import (
     TEXT_INPUT,
     ACCENT_TEXT,
     fs,
+    SCRIM,
 )
 
 
@@ -475,7 +476,7 @@ def build_history_tab(page: ft.Page, state: dict, refresh_all, *,
                 alignment=ft.MainAxisAlignment.CENTER,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             ),
-            bgcolor="#CC000000", expand=True, blur=ft.Blur(4, 4),
+            bgcolor=SCRIM, expand=True, blur=ft.Blur(4, 4),
             alignment=ft.Alignment(0, 0),
         )
         ov_ref[0] = bg

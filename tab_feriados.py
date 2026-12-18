@@ -38,6 +38,7 @@ from ui_theme import (
     TEXT_INPUT,
     ACCENT_TEXT,
     fs,
+    SCRIM,
 )
 
 
@@ -131,7 +132,7 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
             content=ft.Column(controls=[panel],
                               alignment=ft.MainAxisAlignment.CENTER,
                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor="#CC000000", expand=True, alignment=ft.Alignment(0, 0),
+            bgcolor=SCRIM, expand=True, alignment=ft.Alignment(0, 0),
         )
         ov_ref[0] = bg
         page.overlay.append(bg)
@@ -272,7 +273,7 @@ def build_holidays_tab(page: ft.Page, state: dict, refresh_all, *,
             ft.FilledButton(
                 "🔄 Buscar Feriados da Empresa",
                 on_click=_buscar_feriados_empresa,
-                style=ft.ButtonStyle(bgcolor=ACCENT_DARK),
+                style=ft.ButtonStyle(bgcolor=ACCENT, color="#121212"),
             ),
             fetch_status,
         ], spacing=4, horizontal_alignment=ft.CrossAxisAlignment.CENTER),

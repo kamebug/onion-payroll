@@ -56,6 +56,7 @@ from ui_theme import (
     TEXT_INPUT,
     ACCENT_TEXT,
     fs,
+    SCRIM,
 )
 
 
@@ -477,7 +478,7 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 scroll=ft.ScrollMode.AUTO,
             ),
-            bgcolor="#CC000000", expand=True, blur=ft.Blur(4, 4),
+            bgcolor=SCRIM, expand=True, blur=ft.Blur(4, 4),
             alignment=ft.Alignment(0, -1),
         )
         ov_ref[0] = bg
