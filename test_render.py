@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 69
+TESTES_ESPERADOS = 70
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -1050,6 +1050,26 @@ class TestPaletasEPersonalizacao(unittest.TestCase):
             self.assertTrue(any(u and u.endswith(f"compartilhar.html?tema={tid}") for u in urls), tid)
             self.assertTrue(any(u and "feedback.html?build=" in u and u.endswith(f"&tema={tid}")
                                 for u in urls), tid)
+
+    def test_holerite_com_fonte_grande_rotulos_quebram_linha(self):
+        """Fonte Média/Grande: o rótulo de cada linha do holerite tem de poder
+        quebrar (expand=True) em vez de estourar a linha ao lado do valor."""
+        import ui_theme
+        self.addCleanup(ui_theme.set_font_scale, 1.0)
+        for escala in (1.0, 1.15, 1.3):
+            ui_theme.set_font_scale(escala)
+            raiz = M.build_holerite_tab(pagina_falsa(), montar_estado(), MagicMock())
+            linhas = [c for c in percorrer(raiz)
+                      if len(getattr(c, "controls", None) or []) == 2
+                      and "SPACE_BETWEEN" in str(getattr(c, "alignment", ""))
+                      and type(c.controls[0]).__name__ == "Text"
+                      and str(getattr(c.controls[1], "value", "")).startswith("¥")]
+            self.assertGreaterEqual(len(linhas), 10, escala)
+            for ln in linhas:
+                self.assertTrue(ln.controls[0].expand, (escala, ln.controls[0].value))
+        # títulos de seção acompanham a escala
+        ui_theme.set_font_scale(1.3)
+        self.assertEqual(ui_theme.section_header("X").content.size, 17)
 
     def test_fundo_claro_e_cinza_e_cartao_branco(self):
         pal = self.ui.PALETA_CLARA
