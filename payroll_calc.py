@@ -594,6 +594,73 @@ def calcular_presenca_mensal(cycle: dict, day_overrides: dict,
     }
 
 
+def contar_dias_mes(year: int, month: int, cycle: dict, day_overrides: dict,
+                    holiday_days: list = None, corp_holiday_days: list = None) -> dict:
+    """Conta os dias do mês por situação, para o campo "Dias trabalhados" do
+    calendário (v2.67).
+
+    Totalmente ISOLADA do cálculo de pagamento: só LÊ o mesmo ciclo/overrides/
+    feriados e repete a MESMA decisão de compute_monthly_forecast sobre o que é
+    dia trabalhado — e um teste compara as duas em muitos cenários, para uma
+    não divergir da outra (ver PROBLEMAS_RECORRENTES #31).
+
+    Retorna {"trabalhados", "normais", "domingos", "kyujitsu", "yukyu", "faltas"}
+    com trabalhados = normais + domingos (法定休日) + kyujitsu (休日出勤)."""
+    holiday_days = holiday_days or []
+    corp_holiday_days = corp_holiday_days or []
+    normais = domingos = kyujitsu = yukyu = faltas = 0
+    for day_num, cycle_status in cycle.items():
+        ov = day_overrides.get(str(day_num), {})
+        if not isinstance(ov, dict):
+            ov = {}
+        status = ov.get("status", "normal")
+        has_time = bool(ov.get("start", ""))
+        yukyu_hol = bool(ov.get("yukyu_on_holiday", False))
+        is_hol = day_num in holiday_days
+        is_corp = day_num in corp_holiday_days
+        try:
+            is_sunday = date(year, month, day_num).weekday() == 6
+        except Exception:
+            is_sunday = False
+
+        if status == "absent":
+            faltas += 1
+            continue
+        tipo = None   # "normal" | "feriado" (domingo/休日出勤) | "yukyu"
+        if status == "yukyu":
+            tipo = "yukyu"
+        elif status in ("holiday", "legal"):
+            tipo = "feriado"
+        elif cycle_status == "off":
+            if has_time:
+                tipo = "feriado"
+            elif yukyu_hol and is_hol:
+                tipo = "yukyu"
+        else:
+            if is_corp and (has_time or status == "early"):
+                tipo = "feriado"
+            elif is_corp and yukyu_hol:
+                tipo = "yukyu"
+            elif is_corp:
+                tipo = None
+            elif is_sunday:
+                tipo = "feriado"
+            else:
+                tipo = "normal"
+
+        if tipo == "yukyu":
+            yukyu += 1
+        elif tipo == "normal":
+            normais += 1
+        elif tipo == "feriado":
+            if (is_sunday and status != "yukyu") or status == "legal":
+                domingos += 1
+            else:
+                kyujitsu += 1
+    return {"trabalhados": normais + domingos + kyujitsu, "normais": normais,
+            "domingos": domingos, "kyujitsu": kyujitsu, "yukyu": yukyu, "faltas": faltas}
+
+
 def calculate_shift_pay(
     jikyuu: int, shift_type: str, start_str: str = "", end_str: str = "",
     break_min: int = 65, block: int = 1, is_holiday: bool = False,

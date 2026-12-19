@@ -32,7 +32,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 # Quantidade de testes deste arquivo. Mudou de propósito? Atualize aqui.
-TESTES_ESPERADOS = 70
+TESTES_ESPERADOS = 74
 
 
 # ── Flet falso ────────────────────────────────────────────────────────
@@ -1111,6 +1111,58 @@ class TestPaletasEPersonalizacao(unittest.TestCase):
         achar_botao(raiz, "🎨 Personalizar aparência").on_click(None)
         achar_botao(page.overlay[0], "✓ Escuro").on_click(None)
         self.assertEqual(chamadas, [])
+
+
+class TestDiasTrabalhadosNoCalendario(unittest.TestCase):
+    """v2.67: chip "💼 N dias trabalhados" ao lado do grupo."""
+
+    def _textos(self, st):
+        raiz = construir("build_calendar_tab", st)
+        return [str(getattr(c, "value", "") or "") for c in percorrer(raiz)]
+
+    def _chip(self, st):
+        return [t for t in self._textos(st) if t.startswith("💼")]
+
+    def test_mostra_a_contagem_do_mes_em_tela(self):
+        st = montar_estado()
+        chip = self._chip(st)
+        self.assertEqual(len(chip), 1)
+        cfg = M.cycle_cfg_from_settings(st["settings"])
+        cycle, _ = M.generate_cycle_for_month(2026, 6, cfg, st["settings"].get("cycle_eras") or [])
+        esperado = M.contar_dias_mes(2026, 6, cycle, st["overrides"].get("2026-06", {}),
+                                     sorted(set(st["holidays"].get("2026-06", [])) |
+                                            set(st["holidays_corp"].get("2026-06", []))),
+                                     st["holidays_corp"].get("2026-06", []))["trabalhados"]
+        self.assertIn(f"💼 {esperado} ", chip[0])
+
+    def test_muda_de_mes_junto_com_a_navegacao(self):
+        st = montar_estado()
+        junho = self._chip(st)[0]
+        st["cal_month"] = 2
+        fev = self._chip(st)[0]
+        self.assertTrue(junho.startswith("💼") and fev.startswith("💼"))
+        # ciclo 4x2: número de dias trabalhados é diferente entre meses de tamanhos diferentes
+        st["cal_month"] = 6
+        self.assertEqual(self._chip(st)[0], junho)
+
+    def test_falta_diminui_e_aparece_no_detalhe(self):
+        st = montar_estado(vazio=True)
+        antes = self._chip(st)[0]
+        n_antes = int(antes.split()[1])
+        cfg = M.cycle_cfg_from_settings(st["settings"])
+        cycle, _ = M.generate_cycle_for_month(2026, 6, cfg, [])
+        dia = next(d for d, v in cycle.items() if v == "work" and d != 7 and
+                   __import__("datetime").date(2026, 6, d).weekday() != 6)
+        st["overrides"].setdefault("2026-06", {})[str(dia)] = {"status": "absent"}
+        depois = self._chip(st)[0]
+        self.assertEqual(int(depois.split()[1]), n_antes - 1)
+        self.assertIn("Faltas 1", self._textos(st))
+
+    def test_aparece_tambem_sem_o_selo_do_grupo(self):
+        st = montar_estado(cycle_type="5x2")
+        textos = self._textos(st)
+        self.assertEqual(len([t for t in textos if t.startswith("💼")]), 1)
+        self.assertFalse(any(t.startswith("📅 Escala do Grupo") for t in textos))
 
 
 class TestInfraTema(unittest.TestCase):

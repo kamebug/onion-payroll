@@ -22,6 +22,23 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.67.0] — 2026-12-20 — DIAS TRABALHADOS NO CALENDÁRIO
+
+### ✨ Adicionado
+
+- **💼 Dias trabalhados** na aba Calendário, ao lado do selo "Escala do Grupo" (quebra para a linha de baixo
+  se faltar largura). Mostra quantos dias de trabalho o mês em tela tem e muda junto com o mês e com as
+  marcações do usuário. Quando existem, uma linha pequena detalha 休日出勤, Yukyu e Faltas do mês.
+- Vale para qualquer tipo de escala (o selo do grupo continua só nas escalas 4×2).
+- Regra: conta dia de escala, Domingo trabalhado e 休日出勤; não conta Falta, Yukyu nem feriado
+  corporativo sem registro — a mesma decisão do Holerite.
+- Ajuda: seção "💼 Dias Trabalhados no Mês".
+
+### 🔧 Interno
+
+- `contar_dias_mes()` em `payroll_calc.py`: função pura, isolada do cálculo de pagamento. Um teste compara
+  a contagem com `compute_monthly_forecast` em 60 cenários aleatórios para as duas nunca divergirem.
+
 ## [2.66.5] — 2026-12-19 — HOLERITE COM FONTE MÉDIA/GRANDE
 
 ### 🐛 Corrigido

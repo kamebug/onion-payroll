@@ -61,6 +61,7 @@ from payroll_calc import (
     night_minutes_worked,
     build_timeline_segments,
     calcular_presenca_mensal,
+    contar_dias_mes,
     calculate_shift_pay,
     generate_4x2_calendar,
     generate_weekly_calendar,
