@@ -31,6 +31,7 @@ def carregar_funcoes_de_calculo():
 FUNCS = carregar_funcoes_de_calculo()
 calculate_shift_pay        = FUNCS["calculate_shift_pay"]
 calcular_presenca_mensal   = FUNCS["calcular_presenca_mensal"]
+contar_dias_mes            = FUNCS["contar_dias_mes"]
 night_minutes_worked       = FUNCS["night_minutes_worked"]
 night_minutes_in_range     = FUNCS["night_minutes_in_range"]
 parse_hhmm                 = FUNCS["parse_hhmm"]
@@ -2625,6 +2626,74 @@ class TestMontagemDoSiteHtml(unittest.TestCase):
         estranho = _INDEX_FLET.replace("maximum-scale=1.0, user-scalable=no", "user-scalable=no")
         with self.assertRaises(_MS.ErroMontagem):
             _MS.injetar_html(estranho.replace("\r\n", "\n"), h, b)
+
+
+class TestContarDiasMes(unittest.TestCase):
+    """v2.67: campo "Dias trabalhados" do calendário. Tem de concordar com os dias
+    que o holerite (compute_monthly_forecast) trata como trabalhados."""
+
+    def _cenario(self, year, month, ovs, nat=(), corp=()):
+        cfg = cycle_cfg_from_settings({"cycle_type": "4x2", "group": "B",
+                                       "anchor_date": ANCHOR.isoformat()})
+        cycle, _ = generate_cycle_for_month(year, month, cfg, [])
+        hols = sorted(set(nat) | set(corp))
+        mine = contar_dias_mes(year, month, cycle, ovs, hols, list(corp))
+        prev = base_forecast(year=year, month=month, holiday_days=hols,
+                             corp_holiday_days=list(corp), day_overrides=ovs)
+        return mine, prev
+
+    def test_mes_sem_marcacoes_bate_com_o_holerite(self):
+        mine, prev = self._cenario(2026, 6, {})
+        self.assertEqual(mine["trabalhados"],
+                         prev["days_normal"] + prev["days_holiday"] + prev["days_legal"])
+        self.assertEqual(mine["faltas"], 0)
+
+    def test_cenarios_variados_batem_com_o_holerite(self):
+        import random
+        rng = random.Random(2670)
+        marcas = [{"status": "absent"}, {"status": "yukyu"}, {"status": "holiday", "start": "20:35", "end": "08:35"},
+                  {"status": "legal", "start": "20:35", "end": "08:35"}, {"status": "early", "start": "20:35", "end": "02:00"},
+                  {"start": "20:35", "end": "08:35"}, {"yukyu_on_holiday": True}, {}]
+        for _ in range(60):
+            year, month = rng.choice([(2026, 6), (2026, 12), (2027, 2), (2026, 4)])
+            ndias = 28 if month == 2 else (30 if month in (4, 6) else 31)
+            ovs = {str(d): rng.choice(marcas) for d in rng.sample(range(1, ndias + 1), rng.randint(0, 10))}
+            nat = rng.sample(range(1, ndias + 1), rng.randint(0, 3))
+            corp = rng.sample(range(1, ndias + 1), rng.randint(0, 4))
+            with self.subTest(year=year, month=month, ovs=ovs, nat=nat, corp=corp):
+                mine, prev = self._cenario(year, month, ovs, nat, corp)
+                self.assertEqual(mine["trabalhados"],
+                                 prev["days_normal"] + prev["days_holiday"] + prev["days_legal"])
+                self.assertEqual(mine["yukyu"], prev["days_yukyu"])
+
+    def test_falta_e_yukyu_nao_contam_como_trabalhado(self):
+        base, _ = self._cenario(2026, 6, {})
+        cfg = cycle_cfg_from_settings({"cycle_type": "4x2", "group": "B", "anchor_date": ANCHOR.isoformat()})
+        cycle, _x = generate_cycle_for_month(2026, 6, cfg, [])
+        d_trab = next(d for d, st in cycle.items() if st == "work" and date(2026, 6, d).weekday() != 6)
+        r = contar_dias_mes(2026, 6, cycle, {str(d_trab): {"status": "absent"}})
+        self.assertEqual(r["trabalhados"], base["trabalhados"] - 1)
+        self.assertEqual(r["faltas"], 1)
+        r = contar_dias_mes(2026, 6, cycle, {str(d_trab): {"status": "yukyu"}})
+        self.assertEqual(r["trabalhados"], base["trabalhados"] - 1)
+        self.assertEqual(r["yukyu"], 1)
+
+    def test_kyujitsu_numa_folga_soma_um_trabalhado(self):
+        cfg = cycle_cfg_from_settings({"cycle_type": "4x2", "group": "B", "anchor_date": ANCHOR.isoformat()})
+        cycle, _x = generate_cycle_for_month(2026, 6, cfg, [])
+        base = contar_dias_mes(2026, 6, cycle, {})
+        d_folga = next(d for d, st in cycle.items() if st == "off" and date(2026, 6, d).weekday() != 6)
+        r = contar_dias_mes(2026, 6, cycle, {str(d_folga): {"status": "holiday", "start": "20:35", "end": "08:35"}})
+        self.assertEqual(r["trabalhados"], base["trabalhados"] + 1)
+        self.assertEqual(r["kyujitsu"], base["kyujitsu"] + 1)
+
+    def test_feriado_corporativo_fecha_a_fabrica(self):
+        cfg = cycle_cfg_from_settings({"cycle_type": "4x2", "group": "B", "anchor_date": ANCHOR.isoformat()})
+        cycle, _x = generate_cycle_for_month(2026, 6, cfg, [])
+        base = contar_dias_mes(2026, 6, cycle, {})
+        d_trab = next(d for d, st in cycle.items() if st == "work" and date(2026, 6, d).weekday() != 6)
+        r = contar_dias_mes(2026, 6, cycle, {}, [d_trab], [d_trab])
+        self.assertEqual(r["trabalhados"], base["trabalhados"] - 1)
 
 
 class TestMontagemDoSiteConferenciaEComparacao(unittest.TestCase):

@@ -287,6 +287,9 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
             _title("🎨 Tema e Tamanho da Interface"),
             _p("Em ⚙️ Config., toque em 🎨 Personalizar aparência. Na janela que abre você escolhe o TEMA (Escuro, Claro, Nord, Dracula ou Gruvbox) e o TAMANHO DA INTERFACE (Padrão, Médio ou Grande). A escolha vale na hora, fica salva neste aparelho e entra no backup dos seus dados. O tamanho aumenta os textos; a tela continua rolando para baixo quando precisar, e o calendário mantém as 7 colunas. O cabeçalho e a barra de baixo ficam escuros em todos os temas. Os cálculos e os dados não mudam com o tema."),
 
+            _title("💼 Dias Trabalhados no Mês"),
+            _p("No Calendário, ao lado da Escala do Grupo, aparece quantos dias você trabalha no mês que está na tela (ele muda quando você troca de mês). A conta é a mesma do Holerite: conta os dias de trabalho da escala, o Domingo trabalhado e o 休日出勤 (Folga Trabalhada); NÃO conta Falta, Yukyu nem feriado corporativo sem registro. Quando há Faltas, Yukyu ou 休日出勤 no mês, uma linha pequena abaixo mostra quantos são. Ele se atualiza sozinho quando você marca um dia."),
+
             _title("📅 Registrando o Ponto"),
             _item("Trabalho Normal", "Nenhuma alteração",
                   "Deixe em branco → usa o horário configurado em ⚙️ Config."),

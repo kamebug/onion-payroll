@@ -16,6 +16,7 @@ import flet as ft
 from payroll_calc import (
     calcular_presenca_mensal,
     calculate_shift_pay,
+    contar_dias_mes,
     cycle_cfg_for_date,
     cycle_cfg_from_settings,
     generate_cycle_for_month,
@@ -837,8 +838,40 @@ def build_calendar_tab(page: ft.Page, state: dict, refresh_all, *,
         margin=ft.Padding(left=0, right=0, top=0, bottom=4),
     )
 
+    # v2.67 — "Dias trabalhados" ao lado do grupo. Mesma decisão do holerite
+    # (contar_dias_mes é testada contra compute_monthly_forecast); acompanha o
+    # mês em tela e se atualiza com as marcações (falta, Yukyu, 休日出勤...).
+    _dias = contar_dias_mes(
+        view_year, view_month, cycle, month_overrides,
+        sorted(set(month_holidays) | set(month_hol_corp)), month_hol_corp)
+    _n = _dias["trabalhados"]
+    _extras = []
+    if _dias["kyujitsu"]:
+        _extras.append(f"休日出勤 {_dias['kyujitsu']}")
+    if _dias["yukyu"]:
+        _extras.append(f"Yukyu {_dias['yukyu']}")
+    if _dias["faltas"]:
+        _extras.append(f"Faltas {_dias['faltas']}")
+    dias_chip = ft.Container(
+        content=ft.Column(controls=[
+            ft.Text(f"💼 {_n} {'dia trabalhado' if _n == 1 else 'dias trabalhados'}",
+                    size=fs(11), color=ACCENT_TEXT, weight=ft.FontWeight.W_600),
+            *([ft.Text(" · ".join(_extras), size=fs(9), color=TEXT_SECONDARY)]
+              if _extras else []),
+        ], spacing=0, tight=True),
+        padding=ft.Padding(left=8, right=8, top=4, bottom=4),
+        bgcolor=BG_TINT, border_radius=6,
+        margin=ft.Padding(left=0, right=0, top=0, bottom=4),
+    )
+    # Grupo e dias trabalhados lado a lado; quebram em duas linhas se faltar
+    # largura (celular estreito / fonte Grande).
+    topo_info = ft.Row(
+        controls=[*([group_badge] if group_badge else []), dias_chip],
+        spacing=6, run_spacing=0, wrap=True,
+    )
+
     return com_deslize(ft.Column(
-        controls=[nav_row, *([group_badge] if group_badge else []),
+        controls=[nav_row, topo_info,
                   presenca_bar, legend,
                   ft.Container(height=2), header_row,
                   ft.Container(height=2), *weeks],
