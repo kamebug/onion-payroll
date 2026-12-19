@@ -354,7 +354,7 @@ def yen(amount: int) -> str:
 
 def section_header(title: str):
     return ft.Container(
-        content=ft.Text(title, size=scaled(13), color=ACCENT_LITE,
+        content=ft.Text(title, size=fs(scaled(13)), color=ACCENT_LITE,
                         weight=ft.FontWeight.W_600,
                         style=ft.TextStyle(letter_spacing=1.2)),
         padding=ft.Padding(left=4, right=0, top=10, bottom=6),

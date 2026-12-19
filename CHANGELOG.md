@@ -22,6 +22,16 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.66.5] — 2026-12-19 — HOLERITE COM FONTE MÉDIA/GRANDE
+
+### 🐛 Corrigido
+
+- **Holerite com tamanho Médio/Grande:** os rótulos longos (ex.: "Adicional Noturno 深夜手当 (106.20h)",
+  "Total de Descontos (historical)") não podiam quebrar linha e estouravam ao lado do valor. Agora o rótulo
+  ocupa o espaço disponível e quebra linha quando preciso; o valor em ¥ continua alinhado à direita.
+- **Títulos de seção** (支給 VENCIMENTOS, 控除 DESCONTOS etc., em todas as abas) agora também acompanham o
+  tamanho da interface — antes ficavam pequenos enquanto o resto crescia.
+
 ## [2.66.4] — 2026-12-19 — TEMA NAS PÁGINAS COMPARTILHAR E RELATAR PROBLEMA
 
 ### 🐛 Corrigido

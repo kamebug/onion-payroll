@@ -173,12 +173,16 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
     def pay_row(lbl, amt, color=TEXT_PRIMARY, small=False):
         return ft.Row(
             controls=[
-                ft.Text(lbl, size=fs(12 if small else 13),
+                # expand=True: o rótulo ocupa o espaço que sobra e QUEBRA LINHA se
+                # preciso; sem isso, com a fonte Média/Grande o rótulo longo
+                # (ex.: "Adicional Noturno 深夜手当 (106.20h)") estourava a linha.
+                ft.Text(lbl, size=fs(12 if small else 13), expand=True,
                         color=TEXT_SECONDARY if small else TEXT_PRIMARY),
                 ft.Text(yen(amt), size=fs(12 if small else 14),
                         color=color, weight=ft.FontWeight.W_600),
             ],
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            spacing=8,
         )
 
     modo = settings.get("deduction_mode", "historical")
@@ -234,7 +238,8 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
                 section_header("控除 DESCONTOS"),
                 ft.Row(
                     controls=[
-                        ft.Text(f"Total de Descontos ({settings.get('deduction_mode','historical')})", size=fs(13), color=TEXT_PRIMARY),
+                        ft.Text(f"Total de Descontos ({settings.get('deduction_mode','historical')})",
+                                size=fs(13), color=TEXT_PRIMARY, expand=True),
                         ft.Column(
                             controls=[
                                 ft.Text(yen(data["deductions"]), size=fs(14),
@@ -246,6 +251,7 @@ def build_holerite_tab(page: ft.Page, state: dict, refresh_all):
                         ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    spacing=8,
                 ),
             ], spacing=8, tight=True)),
 
