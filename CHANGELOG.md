@@ -22,6 +22,14 @@
 > já existentes passaram a depender (ex: um formato de arquivo, uma
 > config salva que outra versão não entende mais), sobe **MAJOR**.
 
+## [2.67.1] — 2026-12-21 — LEGENDA DE SÍMBOLOS NO TEMA CLARO
+
+### 🐛 Corrigido
+
+- **Ajuda › Símbolos no Canto do Dia (欠, 有, 休, ↓, ●, 延, ¥):** os glifos brancos ficavam sobre um círculo
+  claro no tema Claro e sumiam. O círculo agora tem fundo escuro fixo em todos os temas, como a célula
+  colorida do calendário onde esses símbolos realmente aparecem.
+
 ## [2.67.0] — 2026-12-20 — DIAS TRABALHADOS NO CALENDÁRIO
 
 ### ✨ Adicionado
