@@ -126,9 +126,11 @@ def build_help_tab(page: ft.Page, state: dict, refresh_all, *,
         # _color_legend acima, trocando o quadrado de cor por um
         # círculo com o glifo de verdade, do tamanho real do calendário.
         return ft.Row(controls=[
-            ft.Container(width=20, height=20, bgcolor=BG_INPUT,
+            # Fundo fixo escuro nos DOIS temas: os glifos são brancos como no
+            # calendário (sobre célula colorida); com BG_INPUT sumiam no tema Claro.
+            ft.Container(width=20, height=20, bgcolor="#455A64",
                          border_radius=10,
-                         border=ft.Border.all(1, BORDER),
+                         border=ft.Border.all(1, "#78909C"),
                          alignment=ft.Alignment(0, 0),
                          content=ft.Text(glyph, size=fs(11), color=glyph_color)),
             ft.Column(controls=[
